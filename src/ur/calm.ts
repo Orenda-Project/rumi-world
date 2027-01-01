@@ -231,7 +231,7 @@ export default {
   'Three facts, and no label. “Naughty” or “lazy” would be a guess about the child, not a fact.': 'تین حقائق، کوئی لیبل نہیں۔ ”شرارتی“ یا ”سست“ بچے کے بارے میں اندازہ ہوتا، حقیقت نہیں۔',
   'When you breathe slowly, the child can borrow your calm.': 'آپ آہستہ سانس لیں تو بچہ آپ کا سکون اپنا لیتا ہے۔',
   'Last visit. No help this time.': 'آخری ملاقات۔ اس بار کوئی مدد نہیں۔',
-  'Keep to their words, write them down, and tell only those who must know.': 'بچے کے اپنے الفاظ یاد رکھیں، لکھ لیں، اور صرف ضروری لوگوں کو بتائیں۔',
+  'Write down the child’s own words. Tell only those who must know. If the danger is now, stay with the child.': 'بچے کے اپنے الفاظ لکھ لیں۔ صرف ضروری لوگوں کو بتائیں۔ خطرہ ابھی ہو تو بچے کے ساتھ رہیں۔',
   'Go on': 'آگے',
   'Four children felt safe with you.': 'چار بچوں نے آپ کے پاس خود کو محفوظ سمجھا۔',
   '{n} of 4 visits went well.': '4 میں سے {n} ملاقاتیں اچھی رہیں۔',

@@ -124,7 +124,7 @@ export const ROOM = {
   facts: 'Three facts, and no label. “Naughty” or “lazy” would be a guess about the child, not a fact.',
   calm: 'When you breathe slowly, the child can borrow your calm.',
   last: 'Last visit. No help this time.',
-  safeNote: 'Keep to their words, write them down, and tell only those who must know.',
+  safeNote: 'Write down the child’s own words. Tell only those who must know. If the danger is now, stay with the child.',
   next: 'Go on',
   win4: 'Four children felt safe with you.', winN: '{n} of 4 visits went well.', win0: 'The feelings stayed hidden.',
   newShape: 'You can now become a heart anywhere on the planet.', had: 'What you see may not be what is inside.', need: 'Do two visits well and you can keep the heart shape.',
