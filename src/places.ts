@@ -11,8 +11,8 @@ export const PLACES: Place[] = [
   { id: 'level', name: 'Right Level Camp', line: 'Check, group, teach, check again.', form: 'steps', color: '#ffd36b', area: 'Camp Field', th: 50, az: 182 },
   { id: 'teach', name: 'Teach Rumi', line: 'Rumi does exactly what you explained.', form: 'bulb', color: '#7fe0c0', area: 'Camp Field', th: 80, az: 162 },
   { id: 'exact', name: 'Exactly What You Said', line: 'Every word counts. Every word.', form: 'megaphone', color: '#9fe070', area: 'Camp Field', th: 82, az: 200, open: true },
-  { id: 'shape', name: 'Shape of an Idea', line: 'Become the model that opens the path.', form: 'cube', color: '#8fd0ff', area: 'Wild Side', th: 52, az: 268 },
-  { id: 'glide', name: 'Read to Glide', line: 'Read aloud and fly.', form: 'wings', color: '#7fe0c0', area: 'Wild Side', th: 84, az: 282 },
+  { id: 'shape', name: 'Shape of an Idea', line: 'Become the model that opens the path.', form: 'cube', color: '#8fd0ff', area: 'Wild Side', th: 52, az: 268, open: true },
+  { id: 'glide', name: 'Read to Glide', line: 'Read aloud and fly.', form: 'wings', color: '#7fe0c0', area: 'Wild Side', th: 84, az: 282, open: true },
 ]
 export const CAVE: Place = { id: 'temple', name: 'Crystal Cave', line: 'Doors that open only for a good question.', form: 'question', color: '#b98aff', area: 'Desert', th: 139, az: 124, open: true }
 /** other spots worth a walk. Each has flat ground, a gate to travel through, or both */
