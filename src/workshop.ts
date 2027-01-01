@@ -5,6 +5,7 @@ import { TRIES, orders, type Act, type Colour, type Order, type Spot } from './o
 import { paint } from './paint.ts'
 import { Room, type Session } from './room.ts'
 import { Slime, time } from './slime.ts'
+import { T } from './i18n.ts'
 import { ui } from './ui.ts'
 
 const HEX: Record<Colour, string> = { red: '#ff5f55', yellow: '#ffc933', blue: '#3f9bff' }, B = 0.58, ACT = ['#9fe070', '#ffd36b', '#ff9fc0', '#7fe0c0', '#b9a6ff', '#ffb39a']
@@ -49,7 +50,7 @@ export class Workshop extends Room {
     this.actors.forEach((a, i) => { a.s.visible = i < o.actors; a.s.mesh.getObjectByName('phones')?.traverse((x) => (x.visible = !many)); a.home.set(many ? (i - 2.5) * 0.86 : o.mats === 3 ? -2.0 : -1.5, 0, many ? -0.35 : -0.95); a.s.position.copy(a.home); a.s.scale.setScalar(many ? 0.4 : 0.6); a.s.faceName = 'happy'; a.s.look.set(0, 0) }); this.rumi.position.set(-1.75, 0, many ? 3.35 : 3.0)
     // ghosts show the goal
     const ghost = (s: Spot, n: number, c: Colour) => { const g = new THREE.Mesh(new THREE.BoxGeometry(B, B, B), new THREE.MeshBasicMaterial({ color: HEX[c], transparent: true, opacity: 0.28, depthWrite: false })); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(g.geometry), new THREE.LineBasicMaterial({ color: '#ffffff' }))); g.position.copy(this.place(s, n)); this.goals.add(g) }
-    if (o.mats === 1) { const d = (o.goal.match(/with (\w+) at/)![1]) as Colour; ghost('mat0', 0, d); const rest = o.blocks.filter((c) => c !== d); ghost('mat0', 1, rest[0]); ghost('mat0', 2, rest[1]) } else if (o.mats === 3) { const c = o.goal.split(' ')[1] as Colour; for (let i = 0; i < 3; i++) ghost(`mat${i}` as Spot, 0, c) }
+    if (o.mats === 1) { const d = o.key!; ghost('mat0', 0, d); const rest = o.blocks.filter((c) => c !== d); ghost('mat0', 1, rest[0]); ghost('mat0', 2, rest[1]) } else if (o.mats === 3) { const c = o.key!; for (let i = 0; i < 3; i++) ghost(`mat${i}` as Spot, 0, c) }
   }
   private async home() { this.count = {}; const from = this.blocks.map((b) => b.m.position.clone()), fa = this.actors.map((a) => a.s.position.clone()); this.blocks.forEach((b) => { b.on = -1 }); sound.morph(); await this.go(0.6, (k) => { this.blocks.forEach((b, i) => { b.m.visible = true; b.m.position.lerpVectors(from[i], b.home, k); b.m.position.y += Math.sin(k * Math.PI) * 0.9; b.m.quaternion.slerp(b.q, k) }); this.actors.forEach((a, i) => { a.s.position.lerpVectors(fa[i], a.home, k); a.s.faceName = 'happy'; a.s.look.set(0, 0) }) }) }
   private go(d: number, f: (k: number) => void) { this.gate(); return new Promise<void>((res, rej) => { this.exits.add(rej); this.moves.push({ t: 0, d, f, res: () => { this.exits.delete(rej); res() } }) }) }
@@ -88,11 +89,11 @@ export class Workshop extends Room {
         await this.perform(o, pick); const r = pick.findIndex((i, s) => o.slots[s][i].note); if (r < 0) break
         if (pick.some((i, s) => o.slots[s][i].note)) { this.rumi.morph('blob'); this.rumi.faceName = 'unsure'; sound.flat() } await this.tip(o.slots[r][pick[r]].note!); if (o.hints) bad.add(`${r}${pick[r]}`); await this.home(); this.goals.visible = true; this.rumi.faceName = 'happy'; ui.ask(o.goal)
       }
-      lit[q] = tries <= TRIES; rows.push({ t: o.say(pick.map((i, r) => o.slots[r][i].t)), d: tries === 1 ? 'Clear the first time.' : `Took ${tries} goes.`, on: lit[q] }); ui.dots(q, lit, 'Orders'); this.rumi.morph('blob'); this.rumi.faceName = 'joy'; this.actors.forEach((a) => { a.s.faceName = 'joy'; a.s.kick(6) }); sound.win(); buzz(30); this.goo.burst(V(0, 2.4, -1), '#ffc64a', 44, 4.6, 0.1, 7); await this.beat(1.4)
+      lit[q] = tries <= TRIES; rows.push({ t: o.say(pick.map((i, r) => o.slots[r][i].t)), d: tries === 1 ? 'Clear the first time.' : T('Took {n} goes.', { n: tries }), on: lit[q] }); ui.dots(q, lit, 'Orders'); this.rumi.morph('blob'); this.rumi.faceName = 'joy'; this.actors.forEach((a) => { a.s.faceName = 'joy'; a.s.kick(6) }); sound.win(); buzz(30); this.goo.burst(V(0, 2.4, -1), '#ffc64a', 44, 4.6, 0.1, 7); await this.beat(1.4)
       await this.tip(lit[q] ? ['Which ones, and where. Nothing left to guess.', 'How many, where, and which comes first. That’s a whole plan in one line.', 'You said how many, where, and when to stop.', 'Who, when, what and how. Six pupils, no crash.'][q] : 'You got there. A lantern needs it within two goes.')
     }
     const n = lit.filter(Boolean).length
-    return { lanterns: n, show: (isNew, has) => ui.report({ title: n === 4 ? 'Every word landed.' : n ? `${n} of 4 orders clear.` : 'Poor Echo.', sub: isNew ? 'You can now become a megaphone. Shout on the planet and see who jumps.' : has ? 'Echo only ever did what you said.' : 'Get two orders right within two goes and you can keep the megaphone shape.', rows, line: 'Echo never got it wrong. The words did.', tryIt: 'Before an activity, say who, what, how many and when to stop. Then ask one child: “What will you do first?”', again: 'New orders' }) }
+    return { lanterns: n, show: (isNew, has) => ui.report({ title: n === 4 ? 'Every word landed.' : n ? T('{n} of 4 orders clear.', { n }) : 'Poor Echo.', sub: isNew ? 'You can now become a megaphone. Shout on the planet and see who jumps.' : has ? 'Echo only ever did what you said.' : 'Get two orders right within two goes and you can keep the megaphone shape.', rows, line: 'Echo never got it wrong. The words did.', tryIt: 'Before an activity, say who, what, how many and when to stop. Then ask one child: “What will you do first?”', again: 'New orders' }) }
   }
   private shout = 0
   private look(panel: boolean) { this.panel = panel; this.frame() }

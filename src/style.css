@@ -77,3 +77,7 @@ button { border: 0; cursor: pointer; touch-action: manipulation } :focus-visible
 .echo { background: #fff; color: var(--navy); font-weight: 700; font-size: 17px; padding: 6px 16px; border-radius: 18px; translate: -50% -50%; white-space: nowrap; animation: pop .45s cubic-bezier(.3, 1.6, .5, 1) backwards; z-index: 2 }
 #ui:has(#leave) #shapes { right: 98px } #moves.asks { bottom: calc(var(--safe-b) + 2px) } #moves.asks button { max-width: 186px; min-height: 84px; font-size: 16.5px; text-wrap: balance }
 @media (max-height: 560px) { #ui:has(#moves.asks) #prompt { left: 50%; translate: -50% 0; bottom: calc(var(--safe-b) + 98px); max-width: none; white-space: nowrap; font-size: 15px; padding: 4px 14px } }
+@media (max-width: 620px) { #keys { bottom: calc(var(--safe-b) + 84px) } }
+html[lang=ur] #tags .out::after { content: 'بری' }
+/* Urdu reads from right to left and its letters need more room above and below */
+html[lang=ur] #ui > * { direction: rtl } html[lang=ur] body { line-height: 1.5 } html[lang=ur] #title h1, html[lang=ur] #title .mark { direction: ltr } html[lang=ur] #ask, html[lang=ur] #res h2, html[lang=ur] #card b { line-height: 1.4 } html[lang=ur] #moves button, html[lang=ur] #tags button { line-height: 1.35 }

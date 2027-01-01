@@ -5,6 +5,7 @@ import { paint } from './paint.ts'
 import { DRIFT, LANTERN, LESSONS, MOVES, PUPILS, ZIP, handsUp, thinkTimes, thinkingAfter, type Move, type Round } from './rounds.ts'
 import { Left, Room, type Session } from './room.ts'
 import { Slime, slimeMaterial, time } from './slime.ts'
+import { T } from './i18n.ts'
 import { ui } from './ui.ts'
 
 const COLS = ['#ffd36b', '#9fe070', '#ff9fc0', '#7fe0c0', '#ffb39a', '#b9a6ff', '#8fd0ff', '#ffd36b', '#7fe0c0', '#ff9fc0', '#9fe070', '#ffb39a']
@@ -85,10 +86,10 @@ export class Classroom extends Room {
   // ---- script helpers
   leave() { super.leave(); this.picker?.(-1) }
   async session(set: number): Promise<Session> { const r = await this.play(set); return { lanterns: r.lanterns, show: (isNew, has) => ui.results({ ...r, isNew, has }) } }
-  private async type(i: number, text: string, hold = false) {
+  private async type(i: number, text: string, hold = false) { text = T(text)
     this.speaker = i; const p = this.pupils[i]; p.s.talk(0); let shown = 0
     if (hold) { this.phase = 'listen'; this.listenT = 0; const total = text.length / 13; ui.hold('Hold to keep listening'); while (shown < text.length) { await this.beat(0.03); const n = Math.min(text.length, Math.floor((this.listenT / total) * text.length)); if (n > shown) { if (n % 2) sound.say(i); p.s.talk(0.12); ui.say(PUPILS[i], text.slice(0, n)); shown = n } } ui.hold(null); this.phase = 'watch'; return }
-    for (const w of text.split(/(?<= )/)) { shown += w.length; ui.say(PUPILS[i], text.slice(0, shown)); sound.say(i); p.s.talk(0.25); await this.beat(/[….!?]\s*$/.test(w) ? 0.34 : 0.13) }
+    for (const w of text.split(/(?<= )/)) { shown += w.length; ui.say(PUPILS[i], text.slice(0, shown)); sound.say(i); p.s.talk(0.25); await this.beat(/[….!?۔؟]\s*$/.test(w) ? 0.34 : 0.13) }
   }
   private async pose(q: string) { this.pupils.forEach((p) => { p.think = 0; p.up = false; p.glow *= 0.25; p.s.faceName = 'sleepy'; p.s.look.set(0, 0) }); this.up = []; this.waited = 0; this.handN = 0; this.speaker = -1; ui.say(null); ui.ask(q); sound.morph(); this.rumi.morph('blob'); this.rumi.faceName = 'happy'; this.rumi.talk(1.3); this.rumi.kick(3); await this.beat(1.25); this.pupils.forEach((p) => (p.s.faceName = 'think')) }
   /** silence, until the player calls on someone */
@@ -109,7 +110,7 @@ export class Classroom extends Room {
     await this.tip('One voice. The other eleven never got time to think.'); ui.say(null); this.zoom = 0
     // 2. the same question, with silence
     await this.tip('Ask it again. This time press and hold, and say nothing.'); this.times = thinkTimes(seed); await this.pose(L.first.ask); let r = await this.listenFor(5, true); voices.add(r.who); await this.type(r.who, L.first.after); this.spread(r.n, 'flat'); await this.beat(1.1); rows.push({ label: 'wait', n: r.n, wait: r.wait, lit: false })
-    await this.tip(`Same question, ${r.wait.toFixed(1)} seconds of silence, and ${r.n} pupils were thinking.`); ui.say(null); this.zoom = 0; await this.tip('Get most of the class thinking to light a lantern. There are four.')
+    await this.tip(T('Same question, {s} seconds of silence, and {n} pupils were thinking.', { s: +r.wait.toFixed(1), n: r.n })); ui.say(null); this.zoom = 0; await this.tip('Get most of the class thinking to light a lantern. There are four.')
     // 3. four real questions
     for (let q = 0; q < 4; q++) {
       const R = L.rounds[q]; this.hints = R.hints; ui.dots(q, lit); if (!R.hints) await this.tip('Last one. No thought bubbles, no help. Watch the faces.')
@@ -119,7 +120,7 @@ export class Classroom extends Room {
       else if (q === 1) ui.prompt('They stopped halfway. What now?'); else if (q === 2) ui.prompt('That’s a mistake. What now?')
       const n = await this.respond(R, r.who, r.n); lit[q] = n >= LANTERN; rows.push({ label: String(q + 1), n, wait: r.wait, lit: lit[q] }); ui.dots(q, lit);
       if (lit[q]) { sound.win(); this.pupils.forEach((p) => { if (p.glow > 0.5) { p.eager = 1; p.s.faceName = 'joy' } }); this.rumi.faceName = 'joy'; this.rumi.kick(6); buzz(30); this.goo.burst(new THREE.Vector3(0, 6.5, -2), '#ffc64a', 46, 5, 0.11, 7); await this.beat(1.5) }
-      else await this.tip(quick || r.n < 6 ? `Only ${r.n} had an idea before you called a name. Hold the silence longer.` : 'Fewer pupils are thinking now than before you replied.')
+      else await this.tip(quick || r.n < 6 ? T('Only {n} had an idea before you called a name. Hold the silence longer.', { n: r.n }) : 'Fewer pupils are thinking now than before you replied.')
       ui.say(null); ui.coach(null); this.zoom = 0
     }
     this.hints = false; await this.beat(0.3); return { rows, voices: voices.size, lanterns: lit.filter(Boolean).length }
@@ -143,7 +144,7 @@ export class Classroom extends Room {
   private at(x: number, y: number) { let b = -1, bd = Math.max(46, innerWidth * 0.08); const v = new THREE.Vector3(); this.pupils.forEach((p, i) => { v.copy(p.home); v.y += 0.75; v.project(this.camera); const d = Math.hypot(((v.x + 1) / 2) * innerWidth - x, ((1 - v.y) / 2) * innerHeight - y); if (d < bd) { bd = d; b = i } }); return b }
   down(x: number, y: number) { if (this.next()) return; const i = this.at(x, y); this.press = { i: i >= 0 && this.pupils[i].up && this.picker ? i : -1, t: 0 }; if (this.press.i < 0) this.hold(true) }
   release() { const p = this.press; this.press = null; if (p && p.i >= 0 && !this.holding) this.pick(p.i); this.hold(false) }
-  hold(on: boolean) { if (on === this.holding) return; if (on && this.phase !== 'wait' && this.phase !== 'listen') return; this.holding = on; if (on) { ui.hold(null); sound.morph(); this.rumi.morph(this.phase === 'listen' ? 'ear' : 'hourglass', 0.42); sound.pad(0.34) } else { sound.pad(0.1); if (this.phase === 'wait') { this.idle = 0; if (this.guided || this.waited < 1.3) ui.coach(this.up.length >= this.minHands && this.up.length > 1 ? `You waited ${this.waited.toFixed(1)} seconds. Tap a raised hand.` : 'Not yet. Hold a little longer.') } else if (this.phase === 'listen') ui.hold('Hold to keep listening') } }
+  hold(on: boolean) { if (on === this.holding) return; if (on && this.phase !== 'wait' && this.phase !== 'listen') return; this.holding = on; if (on) { ui.hold(null); sound.morph(); this.rumi.morph(this.phase === 'listen' ? 'ear' : 'hourglass', 0.42); sound.pad(0.34) } else { sound.pad(0.1); if (this.phase === 'wait') { this.idle = 0; if (this.guided || this.waited < 1.3) ui.coach(this.up.length >= this.minHands && this.up.length > 1 ? T('You waited {s} seconds. Tap a raised hand.', { s: +this.waited.toFixed(1) }) : 'Not yet. Hold a little longer.') } else if (this.phase === 'listen') ui.hold('Hold to keep listening') } }
   pick(i: number) { if (!this.picker || !this.pupils[i]?.up) return; if (this.phase === 'wait' && this.up.length < this.minHands) { ui.coach('Zip again? Wait for more hands first.'); sound.flat(); this.pupils[i].s.kick(-3); return } this.picker(i) }
   keydown(e: KeyboardEvent) {
     if (e.key === ' ') { e.preventDefault(); if (!e.repeat) { if (!this.next()) this.hold(true) } }

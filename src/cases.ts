@@ -1,4 +1,6 @@
 // Mistake Detective: every suspect is a real rule that computes an answer, so the clues can never lie. No rendering here.
+import { T, isUr } from './i18n.ts'
+import { GUL, NIM } from './ur/reading.ts'
 export type Effect = 'opens' | 'flat' | 'closes'
 export interface Rule { says: string; ans: (...a: string[]) => string; slip?: boolean }
 export interface Fix { label: string; rumi: string; pupil?: string; effect: Effect; coach: string }
@@ -9,7 +11,7 @@ const sub = (a: string, b: string) => String(int(a) - int(b))
 const flip = (a: string, b: string) => String(Number([...a].map((d, i) => Math.abs(int(d) - int(b[i]))).join('')))
 const frac = (f: string) => { const [n, d] = f.split('/').map(Number); return { n, d, v: n / d } }
 const pick = (score: (s: string) => number) => (a: string, b: string) => (score(a) > score(b) ? a : b)
-const or = (a: string, b: string) => `${a} or ${b}?`
+const or = (a: string, b: string) => T('{a} or {b}?', { a, b })
 const digits = (s: string) => s.split('.')[1] ?? ''
 const PAST: Record<string, string> = { go: 'went', run: 'ran', bring: 'brought', walk: 'walked' }, WORDS: Record<string, string> = { '106': 'one hundred and six', '62': 'sixty-two', '205': 'two hundred and five', '345': 'three hundred and forty-five' }
 const ed = (w: string) => w + (w === 'run' ? 'ned' : 'ed')
@@ -40,7 +42,7 @@ export const CASES: Case[][] = [
         { label: 'Number line', rumi: 'Mark both of them between 0 and 1.', pupil: '0.8 is nearly at the end… 0.35 isn’t even half way!', effect: 'opens', coach: 'On a line, the number of digits does not matter. The place does.' },
         { label: 'Tell them', rumi: 'It’s 0.8.', effect: 'closes', coach: 'Right, and next time a longer number will win again.' },
         { label: 'Say “careful”', rumi: 'Careful! Look again.', effect: 'flat', coach: 'Bobo was careful. The rule was wrong, not the effort.' } ] },
-    { hints: false, who: 'Tara', ask: 'Does a big log sink or float?', args: ['a big log'], right: sinks('yes'), show: (x) => `${x}:`, card: (x) => x, truth: 0, rules: [
+    { hints: false, who: 'Tara', ask: 'Does a big log sink or float?', args: ['a big log'], right: sinks('yes'), show: (x) => `${T(x)}:`, card: (x) => x, truth: 0, rules: [
       { says: 'Heavy things sink', ans: sinks('heavy') }, { says: 'Big things sink', ans: sinks('big') }, { says: 'Wooden things sink', ans: sinks('wood') } ],
       cards: [['a feather'], ['a beach ball'], ['a wooden pencil'], ['a small iron weight']], caught: 'Heavy goes down. Everybody knows that!', fixes: [
         { label: 'Try it', rumi: 'Drop in a tiny coin. Now a big log.', pupil: 'The coin sank and the log didn’t! So it isn’t about heavy.', effect: 'opens', coach: 'One light thing that sinks, one heavy thing that floats. The rule broke by itself.' },
@@ -48,25 +50,25 @@ export const CASES: Case[][] = [
         { label: 'Praise', rumi: 'Good guess!', effect: 'flat', coach: 'Kind. But it wasn’t a guess. It was a rule.' } ] },
   ],
   [
-    { hints: true, who: 'Pip', ask: 'Write one hundred and six.', args: ['106'], right: (n) => n, show: (n) => `${WORDS[n]}:`, card: (n) => WORDS[n], truth: 0, rules: [
+    { hints: true, who: 'Pip', ask: 'Write one hundred and six.', args: ['106'], right: (n) => n, show: (n) => `${T(WORDS[n])}:`, card: (n) => WORDS[n], truth: 0, rules: [
       { says: 'Writes what they hear: 100, then the rest', ans: heard }, { says: 'Doubles a zero when there is one in the middle', ans: (n) => n.replace(/(\d)0(\d)/, '$100$2') }, { says: 'Just rushed this one', ans: (n) => n, slip: true } ],
       cards: [['62'], ['205'], ['345']], caught: 'I wrote every sound I heard!', fixes: [
         { label: 'Build it', rumi: 'Put it in the boxes: hundreds, tens, ones.', pupil: 'One hundred, no tens, six ones… only three boxes! 106.', effect: 'opens', coach: 'The boxes showed Pip that the place gives a digit its value.' },
         { label: 'Tell them', rumi: 'It’s one, zero, six.', effect: 'closes', coach: 'One number fixed. All the others still come out long.' },
         { label: 'Copy it', rumi: 'Write 106 ten times.', effect: 'flat', coach: 'Neat copies. The next new number will still be too long.' } ] },
-    { hints: true, who: 'Nim', ask: 'Read this word: bed', args: ['bed'], right: (w) => w, show: (w) => `${w}:`, card: (w) => w, truth: 0, rules: [
+    isUr ? NIM : { hints: true, who: 'Nim', ask: 'Read this word: bed', args: ['bed'], right: (w) => w, show: (w) => `${w}:`, card: (w) => w, truth: 0, rules: [
       { says: 'Mixes up b and d', ans: (w) => w.replace(/[bd]/g, (c) => (c === 'b' ? 'd' : 'b')) }, { says: 'Reads from right to left', ans: (w) => [...w].reverse().join('') }, { says: 'Just rushed this one', ans: (w) => w, slip: true } ],
       cards: [['mum'], ['bad'], ['dot']], caught: 'They are the same shape, just turned!', fixes: [
         { label: 'Trace it', rumi: 'Trace b in the air. Stick first, then the ball.', pupil: 'Stick… ball. And d is ball, then stick! This one is bed.', effect: 'opens', coach: 'The hand can tell them apart before the eye does.' },
         { label: 'Tell them', rumi: 'No, it says bed.', effect: 'closes', coach: 'Nim will remember this word. Not the two letters.' },
         { label: 'Read faster', rumi: 'Again, quickly!', effect: 'flat', coach: 'Speed doesn’t help when two letters look the same.' } ] },
-    { hints: true, who: 'Gul', ask: 'Say it for yesterday: I go.', args: ['go'], right: (w) => PAST[w], show: (w) => `I ${w}. Yesterday I`, card: (w) => `I ${w}`, truth: 0, rules: [
+    isUr ? GUL : { hints: true, who: 'Gul', ask: 'Say it for yesterday: I go.', args: ['go'], right: (w) => PAST[w], show: (w) => `I ${w}. Yesterday I`, card: (w) => `I ${w}`, truth: 0, rules: [
       { says: 'Adds -ed to every doing word', ans: ed }, { says: 'Adds -ed to very short words', ans: (w) => (w.length <= 3 ? ed(w) : PAST[w]) }, { says: 'Just rushed this one', ans: (w) => PAST[w], slip: true } ],
       cards: [['walk'], ['run'], ['bring']], caught: 'I walked, I talked, I goed!', fixes: [
         { label: 'Sort words', rumi: 'Two boxes: words with -ed, and words that change.', pupil: 'Walk, walked. Go… went! Run… ran! These ones change.', effect: 'opens', coach: 'Gul had a good rule. It needed a second box, not a red cross.' },
         { label: 'Tell them', rumi: 'Not goed. Went.', effect: 'closes', coach: 'One word fixed. Next week Gul will still say “bringed”.' },
         { label: 'Let it go', rumi: 'Okay, next!', effect: 'flat', coach: 'The moment passed. So did the chance to see the pattern.' } ] },
-    { hints: false, who: 'Kiki', ask: 'Is a whale a fish?', args: ['a whale'], right: fish('yes'), show: (x) => `${x}:`, card: (x) => x, truth: 0, rules: [
+    { hints: false, who: 'Kiki', ask: 'Is a whale a fish?', args: ['a whale'], right: fish('yes'), show: (x) => `${T(x)}:`, card: (x) => x, truth: 0, rules: [
       { says: 'If it lives in water, it’s a fish', ans: fish('water') }, { says: 'If it has fins, it’s a fish', ans: fish('fins') }, { says: 'Really big animals are fish', ans: fish('big') } ],
       cards: [['a big shark'], ['an elephant'], ['an octopus']], caught: 'It swims all day. What else could it be?', fixes: [
         { label: 'Look closer', rumi: 'Watch a whale. Why does it come up?', pupil: 'To breathe air… like me! Most fish never do that.', effect: 'opens', coach: 'You gave Kiki something better than water to look for.' },

@@ -5,6 +5,7 @@ import { CASES, QUESTIONS, fitting, type Case } from './cases.ts'
 import { paint } from './paint.ts'
 import { Room, type Session } from './room.ts'
 import { Slime, time } from './slime.ts'
+import { T } from './i18n.ts'
 import { ui } from './ui.ts'
 
 const FONT = "'Baloo Bhaijaan 2 Variable', system-ui, sans-serif", SUSPECT = ['#b9a6ff', '#ff9fc0', '#7fe0c0'], PUPIL: Record<string, string> = { Moti: '#9fe070', Lulu: '#7fe0c0', Bobo: '#ffb39a', Tara: '#b9a6ff', Pip: '#ff9fc0', Nim: '#ffd36b', Gul: '#8fd0ff', Kiki: '#9fe070' }
@@ -13,8 +14,8 @@ class Board {
   c = document.createElement('canvas'); tex: THREE.CanvasTexture; lines: { q: string; a: string }[] = []; who = ''
   constructor() { this.c.width = 768; this.c.height = 512; this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4; this.draw() }
   draw() {
-    const g = this.c.getContext('2d')!; g.fillStyle = '#083a5c'; g.fillRect(0, 0, 768, 512); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#c4e2f7'; g.font = `600 60px ${FONT}`; g.fillText(this.who && `${this.who} says`, 384, 62)
-    const n = this.lines.length, step = n > 2 ? 122 : 150; this.lines.forEach((l, i) => { const y = (n > 1 ? 168 : 280) + i * step; let s = n > 1 ? 82 : 104; const full = `${l.q} ${l.a}`; do { s -= 3; g.font = `700 ${s}px ${FONT}` } while (g.measureText(full).width > 700 && s > 34); const w = g.measureText(full).width, qw = g.measureText(l.q + ' ').width; g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.fillText(l.q, 384 - w / 2, y); g.fillStyle = '#ffd36b'; g.fillText(l.a, 384 - w / 2 + qw, y); g.textAlign = 'center' })
+    const g = this.c.getContext('2d')!; g.fillStyle = '#083a5c'; g.fillRect(0, 0, 768, 512); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#c4e2f7'; g.font = `600 60px ${FONT}`; g.direction = 'ltr'; g.fillText(this.who && T('{name} says', { name: this.who }), 384, 62)
+    const n = this.lines.length, step = n > 2 ? 122 : 150; this.lines.forEach((l, i) => { const y = (n > 1 ? 168 : 280) + i * step; let s = n > 1 ? 82 : 104; const full = `${l.q} ${l.a}`; do { s -= 3; g.font = `700 ${s}px ${FONT}` } while (g.measureText(full).width > 700 && s > 34); const w = g.measureText(full).width, qw = g.measureText(l.q + ' ').width; const rtl = /[\u0600-\u06ff]/.test(l.q); g.direction = rtl ? 'rtl' : 'ltr'; const x = rtl ? 384 + w / 2 : 384 - w / 2; g.textAlign = rtl ? 'right' : 'left'; g.fillStyle = '#ffffff'; g.fillText(l.q, x, y); g.fillStyle = '#ffd36b'; g.fillText(l.a, x + (rtl ? -qw : qw), y); g.textAlign = 'center' })
     this.tex.needsUpdate = true
   }
 }
@@ -45,21 +46,21 @@ export class Detective extends Room {
     const X = W ? [-7.0, 5.7] : [-2.72, 2.72], pts = [[X[0], 0, 0.5], [X[1], 0, 0.5], [X[0], sy + 1.45, -2.3], [X[1], sy + 1.45, -2.3], ...(W ? [[2.5, 2.9, -0.6]] : [])]
     this.fit(pts, { l: 6, r: w - 6, t: (low ? 66 : 138) * Z, b: h - (low ? 74 : 132) * Z }, new THREE.Vector3(0, W ? 4.2 : 4.6, 17), w, h)
   }
-  private speak(i: number, text: string) { this.talker = i < 0 ? this.pupil : this.suspects[i].s; ui.say(i < 0 ? this.name : 'The rule', text); (i < 0 ? this.pupil : this.suspects[i].s).talk(Math.min(2.4, text.length * 0.05)) }
+  private speak(i: number, text: string) { text = T(text); this.talker = i < 0 ? this.pupil : this.suspects[i].s; ui.say(i < 0 ? this.name : 'The rule', text); (i < 0 ? this.pupil : this.suspects[i].s).talk(Math.min(2.4, text.length * 0.05)) }
   private name = ''
-  private async write(q: string, a: string) { const l = { q, a: '' }; this.board.lines.push(l); this.board.draw(); await this.beat(0.45); this.pupil.kick(3); for (const ch of a) { l.a += ch; this.board.draw(); sound.say(3); await this.beat(0.07) } await this.beat(0.35) }
+  private async write(q: string, a: string) { a = T(a); const l = { q, a: '' }; this.board.lines.push(l); this.board.draw(); await this.beat(0.45); this.pupil.kick(3); for (const ch of a) { l.a += ch; this.board.draw(); sound.say(3); await this.beat(0.07) } await this.beat(0.35) }
 
   async session(set: number): Promise<Session> {
     const cases = CASES[set % CASES.length], lit = [false, false, false, false], rows: { t: string; d: string; on: boolean }[] = []; this.set = set; await document.fonts.load(`700 60px ${FONT}`).catch(() => {})
-    for (let q = 0; q < 4; q++) { ui.dots(q, lit, 'Cases'); const r = await this.solve(cases[q], q); lit[q] = r.on; rows.push({ t: `${cases[q].who}: ${cases[q].rules[cases[q].truth].says.toLowerCase()}`, d: r.d, on: r.on }); ui.dots(q, lit, 'Cases'); ui.drop(); this.talker = null }
+    for (let q = 0; q < 4; q++) { ui.dots(q, lit, 'Cases'); const r = await this.solve(cases[q], q); lit[q] = r.on; rows.push({ t: `${T(cases[q].who)}: ${T(cases[q].rules[cases[q].truth].says)}`, d: r.d, on: r.on }); ui.dots(q, lit, 'Cases'); ui.drop(); this.talker = null }
     const n = lit.filter(Boolean).length
-    return { lanterns: n, show: (isNew, has) => ui.report({ title: n === 4 ? 'Four rules, all caught.' : n ? `${n} of 4 cases closed.` : 'The rules got away.', sub: isNew ? 'You can now become a magnifier. Use it outside to see hidden glints.' : has ? 'A wrong answer is a clue.' : 'Close two cases and you can keep the magnifier shape.', rows, line: 'A question that everyone would answer the same way tells you nothing. Even a right answer can hide a wrong rule.', tryIt: 'Before you correct a mistake, ask one more question: one that would come out differently if your guess about the child’s thinking is right.', again: 'New cases' }) }
+    return { lanterns: n, show: (isNew, has) => ui.report({ title: n === 4 ? 'Four rules, all caught.' : n ? T('{n} of 4 cases closed.', { n }) : 'The rules got away.', sub: isNew ? 'You can now become a magnifier. Use it outside to see hidden glints.' : has ? 'A wrong answer is a clue.' : 'Close two cases and you can keep the magnifier shape.', rows, line: 'A question that everyone would answer the same way tells you nothing. Even a right answer can hide a wrong rule.', tryIt: 'Before you correct a mistake, ask one more question: one that would come out differently if your guess about the child’s thinking is right.', again: 'New cases' }) }
   }
   private async solve(c: Case, n: number): Promise<{ on: boolean; d: string }> {
     const order = [[1, 0, 2], [2, 1, 0], [0, 2, 1], [1, 2, 0]][(n + this.set) % 4], wrong = c.rules[c.truth].ans(...c.args) // suspects stand in a different order each time
     this.asked = []; this.found = -1; this.who = -1; this.name = c.who; this.board.who = c.who; this.board.lines = []; this.board.draw(); this.pupil.setColor(PUPIL[c.who]); this.pupil.faceName = 'happy'; this.rumi.morph('blob'); this.rumi.faceName = 'happy'; this.suspects.forEach((p) => { p.off = false; p.s.faceName = 'calm'; p.s.glow = 0 })
     ui.ask(c.ask); sound.morph(); this.rumi.talk(1.1); await this.beat(0.9); await this.write(c.show(...c.args), wrong)
-    if (n === 0) { await this.tip(`Not right. It’s ${c.right(...c.args)}. But don’t say it yet: why did ${c.who} get ${wrong}?`); }
+    if (n === 0) { await this.tip(T('Not right. It’s {right}. But don’t say it yet: why did {name} get {wrong}?', { right: c.right(...c.args), name: c.who, wrong })); }
     let tap: (i: number) => void = () => {}; ui.tags(order.map((i) => c.rules[i].says), (i) => tap(i)); sound.hand(2); this.suspects.forEach((p) => p.s.kick(5))
     if (n === 0) await this.tip('These three rules are suspects. Each one could give that answer.')
     if (!c.hints) await this.tip('Last case. This time nobody works out the alibis for you.')
@@ -71,24 +72,24 @@ export class Detective extends Room {
       if (choice.rule !== undefined) { // accuse
         const i = choice.rule; sound.tap(); buzz(14)
         if (more > 0 && fits.length > 1 && fits.includes(i)) { await this.tip(this.asked.length ? 'It could be that one. But another rule fits too. Ask one more.' : 'All three fit so far. Hand over a question first.'); continue }
-        if (!fits.includes(i)) { clean = false; const k = this.asked.find((k) => c.rules[i].ans(...c.cards[k]) !== c.rules[c.truth].ans(...c.cards[k]))!; sound.flat(); this.suspects[order.indexOf(i)].s.faceName = 'flat'; await this.tip(`Look at the board. That rule would say “${c.rules[i].ans(...c.cards[k])}” for ${c.card(...c.cards[k])}.`); continue }
+        if (!fits.includes(i)) { clean = false; const k = this.asked.find((k) => c.rules[i].ans(...c.cards[k]) !== c.rules[c.truth].ans(...c.cards[k]))!; sound.flat(); this.suspects[order.indexOf(i)].s.faceName = 'flat'; await this.tip(T('Look at the board. That rule would say “{a}” for {q}.', { a: c.rules[i].ans(...c.cards[k]), q: c.card(...c.cards[k]) })); continue }
         if (fits.length > 1) clean = false; guess = i; break
       }
-      const k = choice.card!; left.splice(left.indexOf(k), 1); this.asked.push(k); ui.ask(`${c.card(...c.cards[k])}?`.replace('??', '?')); this.rumi.talk(0.9); this.pupil.faceName = 'think'; sound.tap(); await this.beat(0.9); await this.write(c.show(...c.cards[k]), c.rules[c.truth].ans(...c.cards[k])); this.pupil.faceName = 'happy'
+      const k = choice.card!; left.splice(left.indexOf(k), 1); this.asked.push(k); ui.ask(`${T(c.card(...c.cards[k]))}${T('?')}`.replace(/([?؟])[?؟]/, '$1')); this.rumi.talk(0.9); this.pupil.faceName = 'think'; sound.tap(); await this.beat(0.9); await this.write(c.show(...c.cards[k]), c.rules[c.truth].ans(...c.cards[k])); this.pupil.faceName = 'happy'
       if (!c.hints) { await this.beat(0.3); continue }
-      const now = fitting(c, this.asked), truth = c.rules[c.truth].ans(...c.cards[k]); for (let t = 0; t < 3; t++) { const a = c.rules[order[t]].ans(...c.cards[k]), ok = now.includes(order[t]); ui.tag(t, { said: `Says: ${a}`, state: ok ? 'ok' : 'out' }); sound.hand(t); if (!ok && !this.suspects[t].off) { this.suspects[t].off = true; this.suspects[t].s.faceName = 'joy'; this.suspects[t].s.kick(6) } await this.beat(0.34) }
+      const now = fitting(c, this.asked), truth = c.rules[c.truth].ans(...c.cards[k]); for (let t = 0; t < 3; t++) { const a = c.rules[order[t]].ans(...c.cards[k]), ok = now.includes(order[t]); ui.tag(t, { said: T('Says: {a}', { a }), state: ok ? 'ok' : 'out' }); sound.hand(t); if (!ok && !this.suspects[t].off) { this.suspects[t].off = true; this.suspects[t].s.faceName = 'joy'; this.suspects[t].s.kick(6) } await this.beat(0.34) }
       await this.beat(0.3); const fell = fits.length - now.length, right = truth === c.right(...c.cards[k])
-      await this.tip(!fell ? (right ? `${c.who} got it right, and all of them would say the same. A right answer can hide a wrong rule.` : 'Every rule left says the same. That question told you nothing new.') : now.length === 1 ? 'Only one rule fits everything on the board. Tap it.' : 'One is cleared. Two still fit.')
+      await this.tip(!fell ? (right ? T('{name} got it right, and all of them would say the same. A right answer can hide a wrong rule.', { name: c.who }) : 'Every rule left says the same. That question told you nothing new.') : now.length === 1 ? 'Only one rule fits everything on the board. Tap it.' : 'One is cleared. Two still fit.')
     }
     // caught: a wrong guess among the ones that still fit gets corrected by the rule itself
     const t = order.indexOf(c.truth); if (guess !== c.truth) { clean = false; sound.close(); await this.tip('A fair guess, but it was a guess. It was this one.') }
     this.found = t; for (let i = 0; i < 3; i++) ui.tag(i, { said: '', state: i === t ? 'it' : 'out' }); this.suspects.forEach((p, i) => { p.off = i !== t; p.s.glow = i === t ? 0.5 : 0 }); this.suspects[t].s.faceName = 'wow'; this.suspects[t].s.kick(7); sound.good(); buzz(24); this.speak(t, c.caught); await this.beat(2.3); await this.beat(1.2, true); ui.say(null); this.talker = null
-    ui.ask(c.ask); ui.prompt(`What will change ${c.who}’s mind?`); this.phase = 'fix'; const fixes = c.fixes.map((f, i) => ({ f, i })); if ((n + this.set) % 2) fixes.reverse(); else fixes.push(fixes.shift()!)
+    ui.ask(c.ask); ui.prompt(T('What will change {name}’s mind?', { name: c.who })); this.phase = 'fix'; const fixes = c.fixes.map((f, i) => ({ f, i })); if ((n + this.set) % 2) fixes.reverse(); else fixes.push(fixes.shift()!)
     const f = c.fixes[+(await this.ask(ui.pick(fixes.map(({ f, i }) => ({ k: String(i), label: f.label })), 'fix')))]; ui.prompt(null); this.phase = 'watch'; this.rumi.morph('blob'); ui.ask(f.rumi); this.rumi.talk(1.4); await this.beat(1.7); this.pupil.faceName = f.effect === 'opens' ? 'curious' : f.effect === 'closes' ? 'flat' : 'calm'
     if (f.pupil) { this.speak(-1, f.pupil); await this.beat(2.6); await this.beat(1.4, true); this.pupil.faceName = 'joy'; this.pupil.kick(7); this.suspects[t].s.faceName = 'sad'; this.suspects[t].off = true; this.found = -1 }
     f.effect === 'opens' ? sound.good() : f.effect === 'closes' ? sound.close() : sound.flat(); await this.beat(0.3); await this.tip(f.coach); const on = clean && f.effect === 'opens'
     if (on) { sound.win(); buzz(30); this.rumi.faceName = 'joy'; this.rumi.kick(6); this.goo.burst(this.pupilHome.clone().add(new THREE.Vector3(0, 1.4, 0)), '#ffc64a', 40, 4.4, 0.09, 7); await this.beat(1.3) }
-    return { on, d: on ? `Caught with ${this.asked.length === 1 ? 'one question' : 'two questions'}, and it changed.` : f.effect !== 'opens' ? `Found, but “${f.label.toLowerCase()}” didn’t change it.` : 'Found by guessing, not by evidence.' }
+    return { on, d: on ? (this.asked.length === 1 ? 'Caught with one question, and it changed.' : 'Caught with two questions, and it changed.') : f.effect !== 'opens' ? T('Found, but “{fix}” didn’t change it.', { fix: f.label }) : 'Found by guessing, not by evidence.' }
   }
   update(dt: number) {
     this.run(dt); const t = time.value; this.aim(dt, t)
