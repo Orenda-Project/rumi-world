@@ -158,6 +158,12 @@ export class Three extends Room {
     const v = s.round.visit; if (v !== undefined && s.t > v - 6 && s.t < v && this.knocked < 3 && s.t > v - 6 + this.knocked * 1.6) { this.knocked++; sound.note(150, 0, 0.2, 0.12, 'square'); sound.note(150, 0.18, 0.2, 0.12, 'square') }
   }
 
+  /** the visitor's words hang at the door, but never over the title, the clock or the buttons */
+  private sayAtDoor() {
+    const [x, y] = this.px(this.doorAt.x, 2.4, this.doorAt.z), top = Math.max(...['ask', 'three-time'].map((id) => document.getElementById(id)?.getBoundingClientRect().bottom ?? 0))
+    ui.sayAt(x, Math.max(y, top + (document.getElementById('say')?.getBoundingClientRect().height ?? 0) + 2))
+  }
+
   // ---- the room
   update(dt: number) {
     this.run(dt); const t = time.value; this.aim(dt, t); const s = this.s; this.flash.t -= dt
@@ -174,7 +180,7 @@ export class Three extends Room {
     r.rotation.y = watching === 0 ? -0.6 : watching > 0 ? 0.6 : Math.sin(t * 0.6) * 0.2; if (watching >= 0 && this.running && Math.sin(t * 2.2) > 0.6) r.talk(0.2); r.update(dt)
     this.door.rotation.y += ((away ? -1.9 : 0) - this.door.rotation.y) * Math.min(1, dt * 6); this.frame.position.x = this.doorAt.x + (knocking && Math.sin(t * 40) > 0.4 && Math.sin(t * 4) > 0 ? 0.04 : 0)
     if (this.visitor.visible) { const v = this.visitor; v.position.set(this.doorAt.x + 0.25, Math.abs(Math.sin(t * 3)) * 0.08, this.doorAt.z + 0.75); v.rotation.y = -0.5; if (Math.sin(t * 1.7) > 0) v.talk(0.1); v.update(dt) }
-    const say = knocking ? STR.ui.knock : ''; if (say !== this.said) { this.said = say; say ? ui.say(T(STR.ui.teacher), T(say)) : ui.say(null) } if (say) ui.sayAt(...this.px(this.doorAt.x, 2.4, this.doorAt.z))
+    const say = knocking ? STR.ui.knock : ''; if (say !== this.said) { this.said = say; say ? ui.say(T(STR.ui.teacher), T(say)) : ui.say(null) } if (say) this.sayAtDoor()
     this.mats.forEach((mat, i) => {
       const g = s?.groups[i], card = g?.card ?? null, u = this.rings[i].uniforms
       u.p.value = !g ? 1 : card === null ? 1 : card === 'watch' ? 1 : Math.max(0, g.left / (g.total || 1))

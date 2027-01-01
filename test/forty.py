@@ -38,7 +38,8 @@ with sync_playwright() as p:
             if c != last: last = c; log("coach:", c); time.sleep(.5); layout("coach"); (rnd < 1 or (rnd == 1 and tries == 0)) and shot("tip")
             pg.keyboard.press("Enter"); time.sleep(.55); continue
         if pg.query_selector("#forty-stop"):
-            t = pg.inner_text("#forty-stop")
+            t = pg.evaluate("document.getElementById('forty-stop')?.textContent")
+            if not t: continue
             if t not in stops: stops.add(t); log("STOP:", t); time.sleep(.5); shot(f"stop{rnd}"); layout("stop")
             time.sleep(.3); continue
         if pg.query_selector("#forty-build"):

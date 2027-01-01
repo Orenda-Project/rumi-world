@@ -13,7 +13,7 @@ CHECK = """() => { const out = [], vis = e => { const s = getComputedStyle(e), r
     if (e.tagName === 'BUTTON' && (r.width < 43.5 || r.height < 43.5)) out.push(`small ${id} ${Math.round(r.width)}x${Math.round(r.height)}`)
     if (e.scrollWidth > e.clientWidth + 1 && e.tagName !== 'DIV') out.push('cut ' + id)
     for (const c of e.querySelectorAll('span, small, b')) if (vis(c) && c.scrollWidth > c.clientWidth + 1 && c.clientWidth) out.push('cut ' + id + ' / ' + c.textContent) }
-  const boxes = [...document.querySelectorAll('.three-g, #ask:not(.off), #dots, #leave, #snd, #three-time, #three-hint, #three-tray, #coach:not(.off)')].filter(vis)
+  const boxes = [...document.querySelectorAll('.three-g, #ask:not(.off), #dots, #leave, #snd, #three-time, #three-hint, #three-tray, #coach:not(.off), #say')].filter(vis)
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i].getBoundingClientRect(), b = boxes[j].getBoundingClientRect(), x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); const name = e => e.id
     if (x > 4 && y > 4 && !(boxes[i].id === 'three-tray' || boxes[j].id === 'three-tray')) out.push(`overlap ${name(boxes[i])} ${name(boxes[j])} ${Math.round(x)}x${Math.round(y)}`) }
   return out }"""

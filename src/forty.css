@@ -9,6 +9,7 @@
 .forty-meters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; text-align: center } .forty-meters div { background: #fff; color: var(--navy); border-radius: 14px; padding: 4px; font-size: 13px; font-weight: 600; line-height: 1.1 } .forty-meters b { display: block; font-size: 19px }
 #forty-live .forty-strip { position: relative } .forty-strip .past { box-shadow: inset 0 0 0 3px #fff } .forty-strip .now { box-shadow: inset 0 0 0 4px var(--navy), 0 0 0 3px var(--gold) }
 #forty-stop { left: 50%; top: calc(var(--safe-t) + 118px); translate: -50% 0; width: min(440px, calc(100% - 28px)); background: #ffe39a; color: var(--navy); border-radius: 20px; padding: 10px 16px; font-weight: 700; font-size: 17px; line-height: 1.22; text-align: center; text-wrap: balance; box-shadow: 0 6px 20px rgba(0, 24, 50, .35); z-index: 4; animation: forty-in .3s cubic-bezier(.3, 1.6, .5, 1) } @keyframes forty-in { from { transform: scale(.7); opacity: 0 } }
+@media (max-width: 389px) { #forty-build, #forty-live { width: calc(100% - 8px); padding: 6px } .forty-cards { gap: 3px } .forty-cards button { font-size: 12px; letter-spacing: -.2px } }
 @media (min-aspect-ratio: 5/4) {
   #forty-build, #forty-live { left: auto; right: 12px; translate: 0; width: min(430px, 50%) }
   #ui:has(#forty-build) #ask, #ui:has(#forty-live) #ask { left: calc(50% - min(430px, 50%) / 2 - 6px); max-width: calc(50% - 24px) }

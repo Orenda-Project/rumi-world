@@ -32,7 +32,7 @@ export default {
   'You can now become a clock. Hold it outside and the seasons hurry.': 'اب آپ گھڑی بن سکتے ہیں۔ باہر اسے تھامیں اور موسم تیز ہو جائیں گے۔',
   'A lesson is a path, not a speech.': 'سبق ایک راستہ ہے، تقریر نہیں۔', 'Make two lessons work and you can keep the clock shape.': 'دو سبق کامیاب کریں اور گھڑی والی شکل حاصل کریں۔',
   'Start from what they know, talk short, show one, let them try, and check before the end.': 'جو وہ جانتے ہیں وہاں سے شروع کریں، کم بولیں، ایک مثال دکھائیں، انہیں کرنے دیں، اور آخر سے پہلے جانچ لیں۔',
-  'Tomorrow, plan one quick check ten minutes before the bell: one question that every pupil answers by showing fingers or a slate.': 'کل گھنٹی سے دس منٹ پہلے ایک فوری جانچ رکھیں: ایک سوال جس کا جواب ہر بچہ انگلیوں یا سلیٹ سے دکھائے۔',
+  'Plan one quick check ten minutes before the bell: one question that every pupil answers by showing fingers or a slate.': 'گھنٹی سے دس منٹ پہلے ایک فوری جانچ رکھیں: ایک سوال جس کا جواب ہر بچہ انگلیوں یا سلیٹ سے دکھائے۔',
   'New lessons': 'نئے اسباق',
   'A new topic': 'نیا موضوع', 'Today you start fractions. It is new for the class.': 'آج آپ کسریں شروع کر رہے ہیں۔ کلاس کے لیے یہ نیا ہے۔', 'Start from what they know. Talk short, show one, then let them try.': 'جو وہ جانتے ہیں وہاں سے شروع کریں۔ کم بولیں، ایک مثال دکھائیں، پھر انہیں کرنے دیں۔',
   'After lunch': 'کھانے کے بعد', 'It is just after lunch and the class is sleepy.': 'ابھی کھانے کا وقفہ ختم ہوا ہے اور کلاس کو نیند آ رہی ہے۔', 'Sleepy pupils cannot listen for long. Make them do something soon.': 'سست بچے دیر تک نہیں سن سکتے۔ انہیں جلد کوئی کام کرائیں۔',

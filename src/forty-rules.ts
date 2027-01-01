@@ -125,7 +125,7 @@ export const STR = {
     t4: 'Four lessons that flowed.', tn: '{n} of 4 lessons worked.', t0: 'The bell won today.',
     subNew: 'You can now become a clock. Hold it outside and the seasons hurry.', subHas: 'A lesson is a path, not a speech.', sub0: 'Make two lessons work and you can keep the clock shape.',
     line: 'Start from what they know, talk short, show one, let them try, and check before the end.',
-    tryIt: 'Tomorrow, plan one quick check ten minutes before the bell: one question that every pupil answers by showing fingers or a slate.',
+    tryIt: 'Plan one quick check ten minutes before the bell: one question that every pupil answers by showing fingers or a slate.',
     again: 'New lessons',
   },
 }
