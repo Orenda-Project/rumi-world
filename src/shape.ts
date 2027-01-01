@@ -60,7 +60,7 @@ export class Shape extends Room {
     this.pool('#ffe2a0', START, 0.02, 0.2, 2.8, 2.4, true, 0.4); this.pool('#ffe2a0', END, 0.02, 0.2, 2.8, 2.4, true, 0.3); this.pool('#8fc4ff', 0, -2.2, -1.2, 8, 5, false, 0.5); this.pool('#8fc4ff', 0, MY + 1.5, MZ - 1, 10, 6, false, 0.25)
   }
   resize(w: number, h: number) {
-    const Z = ui.zoom(), low = h < 560, side = low && w / h > 1.25, wide = !low && w / h > 1.25, top = (low ? 62 : wide ? 112 : 136) * Z, bot = (side ? 20 : low ? 108 : wide ? 50 : 190) * Z
+    const Z = ui.zoom(), low = h < 560, side = low && w / h > 1.25, wide = !low && w / h > 1.25, top = (low ? 62 : wide ? 130 : 136) * Z, bot = (side ? 20 : low ? 108 : wide ? 50 : 190) * Z
     const pts = [[-3.5, wide ? -1.5 : -0.6, 0.2], [3.5, wide ? -1.5 : -0.6, 0.2], [-3.5, MY + 3.4, MZ], [3.5, MY + 3.4, MZ]]
     this.fit(pts, { l: 3, r: w - (side ? 186 : 3), t: top, b: h - bot }, new THREE.Vector3(0, 3.6, 18), w, h)
   }
