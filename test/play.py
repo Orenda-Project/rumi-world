@@ -22,12 +22,12 @@ with sync_playwright() as p:
     log("fps world", fps(), "dpr", st()["dpr"])
     if STOP == "world": b.close(); sys.exit()
     pg.click("#card .btn"); pg.wait_for_selector("#ask", timeout=20000); log("class"); n = 0; waits = iter(WAITS); held = 0
-    end = time.time() + 110
+    end = time.time() + 220
     while time.time() < end and not pg.query_selector("#res"):
         s = st()
         if s["phase"] == "wait":
             if held == 0: time.sleep(.3); shot("6silent") 
-            w = next(waits); pg.mouse.move(W / 2, H * .9); pg.mouse.down(); time.sleep(w * .55); held == 0 and shot("7wait"); time.sleep(w * .45); held == 0 and shot("8hands"); pg.mouse.up(); held += 1; s = st(); log("waited", round(s["waited"], 2), "hands", len(s["up"]))
+            w = next(waits, 5.0); pg.mouse.move(W / 2, H * .9); pg.mouse.down(); time.sleep(w * .55); held == 0 and shot("7wait"); time.sleep(w * .45); held == 0 and shot("8hands"); pg.mouse.up(); held += 1; s = st(); log("waited", round(s["waited"], 2), "hands", len(s["up"]))
             pick = s["up"][-1]; x, y = s["hands"][pick]; time.sleep(.3); pg.mouse.click(x, y); time.sleep(.3); log("picked", pick, "->", st()["phase"])
         elif s["phase"] == "listen": pg.mouse.move(W / 2, H * .8); pg.mouse.down(); time.sleep(2.2); shot("10listen"); time.sleep(3.2); pg.mouse.up()
         elif pg.query_selector("#moves button"):

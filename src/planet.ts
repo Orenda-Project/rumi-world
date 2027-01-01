@@ -18,10 +18,17 @@ const anyTangent = (n: THREE.Vector3, a: number) => { const t = Math.abs(n.y) > 
 export interface Obstacle { n: THREE.Vector3; r: number }
 export interface Spot { place: Place; n: THREE.Vector3; door: THREE.Vector3; group: THREE.Group }
 
+/** each open building has its own roofline and colours */
+const LOOKS: Record<string, { wall: string; wallTop: string; roof: string; roofTop: string; trim: string; tiles: string[]; prof: number[][]; rows: number; sign: number }> = {
+  quiet: { wall: '#fff3df', wallTop: '#ffffff', roof: '#ff6f61', roofTop: '#ff9a7d', trim: '#1f6f8b', tiles: ['#ff7a66', '#f9604f', '#ff8f76'], prof: [[2.34, 1.69], [1.85, 2.0], [1.2, 2.6], [0.5, 3.2]], rows: 9, sign: 0.42 },
+  mistake: { wall: '#e6ecff', wallTop: '#ffffff', roof: '#4b5fc4', roofTop: '#8c9cf0', trim: '#33469a', tiles: ['#5a6fd6', '#4b5fc4', '#7387e6'], prof: [[2.3, 1.69], [1.5, 2.45], [0.95, 3.5], [0.42, 4.7]], rows: 12, sign: 0.58 },
+  exact: { wall: '#e9fbf6', wallTop: '#ffffff', roof: '#22a08f', roofTop: '#7fe0c0', trim: '#14717a', tiles: ['#2fb39f', '#22a08f', '#57cbb5'], prof: [[2.34, 1.69], [2.16, 2.3], [1.55, 2.95], [0.6, 3.3]], rows: 9, sign: 0.66 },
+}
+
 export class Planet extends THREE.Group {
-  obstacles: Obstacle[] = []; spots: Spot[] = []; workers: { s: Slime; base: number; ph: number }[] = []
+  obstacles: Obstacle[] = []; spots: Spot[] = []; workers: { s: Slime; base: number; ph: number; hop?: number }[] = []
   emblems: THREE.Mesh[] = []; player = { value: new THREE.Vector3(0, -99, 0) }; bloomAmt = { value: 0 }
-  clouds!: THREE.InstancedMesh; lanterns: THREE.Mesh[] = []; windowMat = new THREE.MeshBasicMaterial({ color: '#38607f' }); beam!: THREE.Mesh; keeper!: Slime
+  clouds!: THREE.InstancedMesh; houses: Record<string, { lanterns: THREE.Mesh[]; window: THREE.MeshBasicMaterial; beam: THREE.Mesh; keeper: Slime }> = {}; glints: { n: THREE.Vector3; m: THREE.Mesh; got: boolean; k: number }[] = []; seek = false
   sky!: THREE.Mesh; skyU = { up: { value: UP.clone() }, sun: { value: new THREE.Vector3(0.4, 0.5, 0.4) }, space: { value: 1 } }
   private cloudData: { ax: THREE.Vector3; n: THREE.Vector3; h: number; s: number; v: number }[] = []
   constructor(private hi: boolean) { super(); this.terrain(); this.sea(); this.grass(); this.plants(); this.places(); this.air() }
@@ -112,6 +119,12 @@ export class Planet extends THREE.Group {
     bins.forEach((b) => { if (!b.length) return; const im = new THREE.InstancedMesh(blade, m, b.length); b.forEach((x, i) => im.setMatrixAt(i, x)); im.receiveShadow = true; im.computeBoundingSphere(); im.userData.c = im.boundingSphere!.center.clone().normalize(); this.chunks.push(im); this.add(im) })
   }
   chunks: THREE.InstancedMesh[] = []
+  private sown: { im: THREE.InstancedMesh; n: THREE.Vector3[]; m: ArrayLike<number>; c: ArrayLike<number> }[] = []; private seenFrom = new THREE.Vector3()
+  /** draw only the plants on this side of the horizon; runs again once the view has moved a little */
+  private cull(e: THREE.Vector3, edge: number) {
+    if (this.seenFrom.distanceToSquared(e) < 0.0012) return; this.seenFrom.copy(e)
+    for (const o of this.sown) { const M = o.im.instanceMatrix, C = o.im.instanceColor!; let k = 0; o.n.forEach((n, i) => { if (n.dot(e) < edge) return; for (let j = 0; j < 16; j++) M.array[k * 16 + j] = o.m[i * 16 + j]; for (let j = 0; j < 3; j++) C.array[k * 3 + j] = o.c[i * 3 + j]; k++ }); o.im.count = k; M.needsUpdate = C.needsUpdate = true }
+  }
 
   private plants() {
     const rand = rng(21), tries = (count: number, ok: (n: THREE.Vector3, h: number, sd: number, rd: number) => boolean, gap: number, r: number) => {
@@ -122,7 +135,7 @@ export class Planet extends THREE.Group {
     const put = (g: THREE.BufferGeometry, m: THREE.Material, at: { n: THREE.Vector3; h: number }[], s0: number, s1: number, sink = 0.05, shadow = true) => {
       const im = new THREE.InstancedMesh(g, m, at.length), q = new THREE.Quaternion(), c = new THREE.Color()
       at.forEach((o, i) => { const s = s0 + rand() * (s1 - s0); stand(o.n, anyTangent(o.n, rand() * 6.3), q); im.setMatrixAt(i, new THREE.Matrix4().compose(o.n.clone().multiplyScalar(R + o.h - sink), q, new THREE.Vector3(s, s * (0.92 + rand() * 0.2), s))); im.setColorAt(i, c.setHSL(0, 0, 0.86 + rand() * 0.14)) })
-      im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; this.add(im); return im }
+      im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; this.add(im); this.sown.push({ im, n: at.map((o) => o.n), m: im.instanceMatrix.array.slice(), c: im.instanceColor!.array.slice() }); return im }
     const leaf = paint({ sway: 0.022, rim: 0.4, grain: 0.1, leafy: true }), trunk = '#6d5a78', d = this.hi ? 3 : 2
     const round = (lo: string, hi: string, seed: number) => { const k = new Kit(); k.add(lathe([[0.2, 0], [0.13, 0.35], [0.1, 1.1], [0.12, 1.5], [0, 1.55]], 9), trunk)
       for (const [x, y, z, r] of [[0, 2.15, 0, 0.85], [0.55, 1.8, 0.2, 0.55], [-0.5, 1.85, 0.3, 0.55], [0.05, 1.75, -0.55, 0.58], [0.2, 2.7, -0.1, 0.52]]) k.add(puff(r, d, 0.3, seed + x * 9), lo, [x, y, z], [0, 0, 0], 1, hi); return k.geometry() }
@@ -149,7 +162,7 @@ export class Planet extends THREE.Group {
       const n = SITES.find((s) => s.id === p.id)!.n.clone(), g = new THREE.Group(), toward = A.clone().sub(n); stand(n, p.th > 60 ? SITES.find((s) => s.id === ({ better: 'mistake', forty: 'mistake', teach: 'level', exact: 'level', glide: 'shape' } as Record<string, string>)[p.id])!.n.clone().sub(n) : toward, g.quaternion)
       g.position.copy(n).multiplyScalar(R + height(n)); this.add(g)
       const k = new Kit(), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion)
-      if (p.open) this.school(g, k); else this.site(g, k, p)
+      if (p.open) this.house(g, k, p); else this.site(g, k, p)
       const m = new THREE.Mesh(k.geometry(), solid); m.castShadow = m.receiveShadow = true; g.add(m)
       this.obstacles.push({ n, r: p.open ? 2.35 : 1.75 })
       this.spots.push({ place: p, n, door: n.clone().multiplyScalar(R).addScaledVector(fwd, p.open ? 3.1 : 2.6).normalize(), group: g })
@@ -160,26 +173,26 @@ export class Planet extends THREE.Group {
     const m = new THREE.Mesh(k.geometry(), solid); m.position.y = R + h0; m.castShadow = m.receiveShadow = true; this.add(m); this.obstacles.push({ n: new THREE.Vector3(1.5, R, 1.2).normalize(), r: 0.15 })
   }
 
-  private school(g: THREE.Group, k: Kit) {
-    const wall = '#fff3df', wallTop = '#ffffff', roof = '#ff6f61', roofTop = '#ff9a7d', trim = '#1f6f8b'
+  private house(g: THREE.Group, k: Kit, p: Place) {
+    const L = LOOKS[p.id], { wall, wallTop, roof, roofTop, trim, prof } = L, top = prof[3][1]
     k.add(lathe([[0, 0], [2.5, 0], [2.5, 0.16], [2.35, 0.2], [0, 0.2]], 48), '#a9bdd6', [0, -0.05, 0], [0, 0, 0], 1, '#dfe9f5')
     k.add(lathe([[1.95, 0.1], [2.02, 0.5], [1.98, 1.3], [1.88, 1.85], [0, 1.9]], 48), wall, [0, 0, 0], [0, 0, 0], 1, wallTop)
-    k.add(lathe([[0, 3.42], [0.5, 3.2], [1.2, 2.6], [1.85, 2.0], [2.38, 1.72], [2.42, 1.62], [2.3, 1.62], [1.8, 1.85]].reverse(), 48), roof, [0, 0, 0], [0, 0, 0], 1, roofTop)
-    const prof = [[2.34, 1.69], [1.85, 2.0], [1.2, 2.6], [0.5, 3.2]] // shingles follow the roof curve, each row tucked under the next
-    for (let r = 0; r < 9; r++) { const s = (r / 8.6) * 2.85, j = Math.min(2, Math.floor(s)), f = s - j, rad = prof[j][0] + (prof[j + 1][0] - prof[j][0]) * f, y = prof[j][1] + (prof[j + 1][1] - prof[j][1]) * f, sl = Math.atan2(prof[j + 1][1] - prof[j][1], prof[j][0] - prof[j + 1][0]), c = Math.max(8, Math.round((rad * 6.283) / 0.33))
-      for (let i = 0; i < c; i++) { const a = ((i + (r % 2) / 2) / c) * 6.283; k.add(new THREE.SphereGeometry(0.19, 8, 5), ['#ff7a66', '#f9604f', '#ff8f76'][(i * 7 + r * 3) % 3], [Math.sin(a) * rad, y + 0.015, Math.cos(a) * rad], [sl, a, 0], [1.02, 0.26, 1.25]) } }
-    k.add(lathe([[0.42, 0], [0.42, 0.62], [0, 0.62]], 24), wall, [0, 3.1, 0], [0, 0, 0], 1, wallTop); k.add(lathe([[0.62, 0], [0.6, 0.07], [0.3, 0.34], [0, 0.5]], 24), trim, [0, 3.7, 0], [0, 0, 0], 1, '#4fb3bf')
+    k.add(lathe([[0, top + 0.22], [prof[3][0], top], prof[2], prof[1], [2.38, 1.72], [2.42, 1.62], [2.3, 1.62], [1.8, 1.85]].reverse(), 48), roof, [0, 0, 0], [0, 0, 0], 1, roofTop)
+    // shingles follow the roof curve, each row tucked under the next
+    for (let r = 0; r < L.rows; r++) { const s = (r / (L.rows - 0.4)) * 2.85, j = Math.min(2, Math.floor(s)), f = s - j, rad = prof[j][0] + (prof[j + 1][0] - prof[j][0]) * f, y = prof[j][1] + (prof[j + 1][1] - prof[j][1]) * f, sl = Math.atan2(prof[j + 1][1] - prof[j][1], prof[j][0] - prof[j + 1][0]), c = Math.max(8, Math.round((rad * 6.283) / 0.33))
+      for (let i = 0; i < c; i++) { const a = ((i + (r % 2) / 2) / c) * 6.283; k.add(new THREE.SphereGeometry(0.19, 8, 5), L.tiles[(i * 7 + r * 3) % 3], [Math.sin(a) * rad, y + 0.015, Math.cos(a) * rad], [sl, a, 0], [1.02, 0.26, 1.25]) } }
+    k.add(lathe([[0.42, 0], [0.42, 0.62], [0, 0.62]], 24), wall, [0, top - 0.1, 0], [0, 0, 0], 1, wallTop); k.add(lathe([[0.62, 0], [0.6, 0.07], [0.3, 0.34], [0, 0.5]], 24), trim, [0, top + 0.5, 0], [0, 0, 0], 1, '#4fb3bf')
     // porch and door
     k.add(arch(1.25, 1.62, 0.5), trim, [0, 0.12, 1.66]); k.add(arch(0.92, 1.42, 0.06), '#123f5c', [0, 0.12, 2.18]); k.add(new THREE.SphereGeometry(0.05, 10, 8), '#ffc64a', [0.3, 0.75, 2.28])
     k.add(rbox(1.3, 0.14, 0.6, 0.06), '#dfe9f5', [0, 0.1, 2.5]); k.add(rbox(1.6, 0.12, 0.6, 0.06), '#c4d4e6', [0, 0.02, 2.85])
     const wins: THREE.BufferGeometry[] = []
     for (const a of [-1.15, 1.15, -1.95, 1.95, -2.75, 2.75]) { const s = Math.sin(a), c = Math.cos(a); k.add(arch(0.66, 1.0, 0.1), trim, [s * 1.9, 0.62, c * 1.9], [0, a, 0]); const w = arch(0.48, 0.84, 0.02); w.rotateY(a); w.translate(s * 2.02, 0.7, c * 2.02); wins.push(w); k.add(rbox(0.76, 0.1, 0.18, 0.04), '#ffffff', [s * 2.04, 0.6, c * 2.04], [0, a, 0]); for (let i = 0; i < 3; i++) k.add(puff(0.11, 2, 0.3, i), ['#ff7f9d', '#ffc64a', '#ff7f9d'][i], [s * 2.1 + c * (i - 1) * 0.2, 0.7, c * 2.1 - s * (i - 1) * 0.2]) }
-    for (const w of wins) g.add(new THREE.Mesh(w, this.windowMat))
-    // four lanterns: one lights for each question where most of the class was thinking
-    for (let i = 0; i < 4; i++) { const a = [-0.78, -0.42, 0.42, 0.78][i], x = Math.sin(a) * 2.55, z = Math.cos(a) * 2.55; k.add(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), '#1f6f8b', [x, 1.5, z]); const l = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), new THREE.MeshStandardMaterial({ color: '#dfe9f5', roughness: 0.3, emissive: '#000' })); l.position.set(x, 1.28, z); g.add(l); this.lanterns.push(l) }
-    const em = new THREE.Mesh(formGeometry('hourglass'), slimeMaterial({ color: '#8fd0ff' }, null)); em.scale.setScalar(0.42); em.position.y = 4.18; em.castShadow = true; g.add(em); this.emblems.push(em)
-    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.22, 16, 32, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, t: time }, vertexShader: 'varying vec2 u; varying vec3 n; varying vec3 v; void main(){ u = uv; n = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position,1.); v = -m.xyz; gl_Position = projectionMatrix * m; }', fragmentShader: 'varying vec2 u; varying vec3 n; varying vec3 v; uniform float a, t; void main(){ float f = pow(abs(dot(normalize(n), normalize(v))), 1.6); gl_FragColor = vec4(vec3(1.,.83,.45) * f * pow(1. - u.y, 1.6) * a * (.2 + .03 * sin(t * 2. + u.y * 20.)), 1.); }' })); this.beam.position.y = 12; this.beam.visible = false; g.add(this.beam)
-    this.keeper = new Slime({ color: '#8fd0ff' }); this.keeper.setForm('hourglass'); this.keeper.scale.setScalar(0.5); this.keeper.position.set(1.25, 0.1, 2.75); this.keeper.rotation.y = -0.25; this.keeper.sandOn = 1; g.add(this.keeper)
+    const window = new THREE.MeshBasicMaterial({ color: '#38607f' }), lanterns: THREE.Mesh[] = []; for (const w of wins) g.add(new THREE.Mesh(w, window))
+    // four lanterns: one lights for each round that went well inside
+    for (let i = 0; i < 4; i++) { const a = [-0.78, -0.42, 0.42, 0.78][i], x = Math.sin(a) * 2.55, z = Math.cos(a) * 2.55; k.add(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), '#1f6f8b', [x, 1.5, z]); const l = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), new THREE.MeshStandardMaterial({ color: '#dfe9f5', roughness: 0.3, emissive: '#000' })); l.position.set(x, 1.28, z); g.add(l); lanterns.push(l) }
+    const em = new THREE.Mesh(formGeometry(p.form), slimeMaterial({ color: p.color }, null)); em.scale.setScalar(L.sign); em.position.y = top + 0.98; em.castShadow = true; g.add(em); this.emblems.push(em)
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.22, 16, 32, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, t: time }, vertexShader: 'varying vec2 u; varying vec3 n; varying vec3 v; void main(){ u = uv; n = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position,1.); v = -m.xyz; gl_Position = projectionMatrix * m; }', fragmentShader: 'varying vec2 u; varying vec3 n; varying vec3 v; uniform float a, t; void main(){ float f = pow(abs(dot(normalize(n), normalize(v))), 1.6); gl_FragColor = vec4(vec3(1.,.83,.45) * f * pow(1. - u.y, 1.6) * a * (.2 + .03 * sin(t * 2. + u.y * 20.)), 1.); }' })); beam.position.y = 12; beam.visible = false; g.add(beam)
+    const keeper = new Slime({ color: p.color }); keeper.setForm(p.form); keeper.scale.setScalar(0.5); keeper.position.set(1.25, 0.1, 2.75); keeper.rotation.y = -0.25; keeper.sandOn = p.form === 'hourglass' ? 1 : 0; g.add(keeper); this.houses[p.id] = { lanterns, window, beam, keeper }
   }
 
   /** a place that is still being built: half-raised walls, scaffolding, its shape on top and two small workers */
@@ -218,16 +231,20 @@ export class Planet extends THREE.Group {
     const rand = rng(5), N = 17; this.clouds = new THREE.InstancedMesh(k.geometry(), cm, N); this.clouds.frustumCulled = false; this.add(this.clouds)
     for (let i = 0; i < N; i++) { const n = new THREE.Vector3(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1).normalize(); this.cloudData.push({ n, ax: anyTangent(n, rand() * 6.3), h: R + 6.2 + rand() * 2.6, s: 0.65 + rand() * 0.7, v: 0.006 + rand() * 0.01 }) }
   }
-  setLanterns(n: number) { this.lanterns.forEach((l, i) => { const m = l.material as THREE.MeshStandardMaterial; m.emissive.set(i < n ? '#ffb02e' : '#000'); m.emissiveIntensity = i < n ? 1.6 : 0; m.color.set(i < n ? '#ffe3a0' : '#dfe9f5') }); this.windowMat.color.set(n ? '#ffd27a' : '#38607f'); this.beam.visible = n >= 4 }
+  setLanterns(id: string, n: number) { const h = this.houses[id]; h.lanterns.forEach((l, i) => { const m = l.material as THREE.MeshStandardMaterial; m.emissive.set(i < n ? '#ffb02e' : '#000'); m.emissiveIntensity = i < n ? 1.6 : 0; m.color.set(i < n ? '#ffe3a0' : '#dfe9f5') }); h.window.color.set(n ? '#ffd27a' : '#38607f'); h.beam.visible = n >= 4 }
+  /** a shout makes every small builder within reach jump and look up */
+  shout(n: THREE.Vector3) { for (const w of this.workers) { const d = w.s.getWorldPosition(new THREE.Vector3()).normalize().distanceTo(n) * R; if (d < 9) { w.hop = 1.2; w.s.faceName = 'wow'; w.s.kick(7) } } }
+  /** hidden glints: only a magnifier can see them */
+  hide(found: number) { const rand = rng(77), g = new THREE.OctahedronGeometry(0.17), m = new THREE.MeshBasicMaterial({ color: '#ffe08a' }); while (this.glints.length < 12) { const n = new THREE.Vector3(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1).normalize(), r = roadDist(n); if (height(n) < 0.25 || siteDist(n) < 4.5 || r < 1.6 || r > 6 || this.glints.some((o) => o.n.distanceTo(n) * R < 7)) continue; const x = new THREE.Mesh(g, m); x.visible = false; this.add(x); this.glints.push({ n, m: x, got: !!(found & (1 << this.glints.length)), k: 0 }) } }
   private tm = new THREE.Matrix4(); private tq = new THREE.Quaternion(); private tv = new THREE.Vector3(); private ts = new THREE.Vector3()
   update(dt: number, eye: THREE.Vector3) {
     const t = time.value, e = this.tv.copy(eye).normalize(), far = eye.length() > R * 2
-    this.chunks.forEach((c) => { c.visible = (c.userData.c as THREE.Vector3).dot(e) > (far ? 0.05 : 0.45) })
+    this.cull(e, far ? -0.12 : 0.5); this.chunks.forEach((c) => { c.visible = (c.userData.c as THREE.Vector3).dot(e) > (far ? 0.05 : 0.45) })
     this.spots.forEach((s) => { s.group.visible = s.n.dot(e) > (far ? -0.1 : 0.42) })
     this.emblems.forEach((m, i) => { m.rotation.y = Math.sin(t * 0.6 + i) * 0.5; m.scale.y = m.scale.x * (1 + 0.025 * Math.sin(t * 2 + i * 1.7)) })
-    for (const w of this.workers) { if (!w.s.parent!.visible || (far && !this.hi)) continue; const h = Math.abs(Math.sin(t * 3.1 + w.ph)); w.s.position.y = w.base + h * 0.16; if (h < 0.12) w.s.kick(-0.5); w.s.update(dt) }
-    this.keeper.sand = (t * 0.12) % 1; this.keeper.update(dt)
-    const bm = this.beam.material as THREE.ShaderMaterial; bm.uniforms.a.value += ((this.beam.visible ? 1 : 0) - bm.uniforms.a.value) * dt
+    for (const w of this.workers) { if (!w.s.parent!.visible || (far && !this.hi)) continue; const h = Math.abs(Math.sin(t * 3.1 + w.ph)); if (w.hop) { w.hop = Math.max(0, w.hop - dt); if (!w.hop) w.s.faceName = 'joy' } w.s.position.y = w.base + h * (w.hop ? 0.5 : 0.16); if (h < 0.12) w.s.kick(-0.5); w.s.update(dt) }
+    for (const h of Object.values(this.houses)) { if (!h.keeper.parent!.visible) continue; h.keeper.sand = (t * 0.12) % 1; h.keeper.update(dt); const bm = h.beam.material as THREE.ShaderMaterial; bm.uniforms.a.value += ((h.beam.visible ? 1 : 0) - bm.uniforms.a.value) * dt }
+    for (const [i, x] of this.glints.entries()) { x.k += ((this.seek && !x.got && x.n.dot(e) > 0.8 ? 1 : 0) - x.k) * Math.min(1, dt * 5); x.m.visible = x.k > 0.02; if (x.m.visible) { x.m.position.copy(x.n).multiplyScalar(this.ground(x.n) + 0.75 + Math.sin(t * 2.4 + i) * 0.12); x.m.scale.setScalar(x.k * (1 + 0.2 * Math.sin(t * 5 + i))); stand(x.n, anyTangent(x.n, t * 1.5), x.m.quaternion) } }
     this.cloudData.forEach((c, i) => { c.n.applyAxisAngle(c.ax, c.v * dt); stand(c.n, c.ax, this.tq); this.clouds.setMatrixAt(i, this.tm.compose(this.tv.copy(c.n).multiplyScalar(c.h), this.tq, this.ts.setScalar(c.s))) }); this.clouds.instanceMatrix.needsUpdate = true
   }
 }
