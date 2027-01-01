@@ -11,7 +11,7 @@ with sync_playwright() as p:
         where, *o = q.split("|"); o = dict(x.split("=", 1) for x in o)
         if where != "title":
             if not inside: pg.click("#title .btn"); pg.wait_for_selector("#goal", timeout=40000); inside = True
-            pg.evaluate("([w,f,o])=>rumiGo(w,f,o)", [where, float(o.get("face", 0)), {k: o[k] for k in ("season", "hour", "weather") if k in o}]); time.sleep(float(o.get("wait", 1.1)))
+            pg.evaluate("([w,f,o])=>rumiGo(w,f,o)", [where, float(o.get("face", 0)), {k: o[k] for k in ("season", "hour", "weather") if k in o}]); time.sleep(float(o.get("wait", 1.1))); os.environ.get("CLEAN") and pg.add_style_tag(content="#toast,#keys,#card{display:none}")
             for k in filter(None, o.get("keys", "").split(",")): # w:2 = hold w for 2 s
                 n, _, s = k.partition(":"); pg.keyboard.down(n); time.sleep(float(s or .1)); pg.keyboard.up(n); time.sleep(.12)
         pg.screenshot(path=f".shots/{OUT}-{i}.png"); print(i, where, round(time.time() - t, 1), flush=True)
