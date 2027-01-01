@@ -1,0 +1,13 @@
+.shape-on #ui :is(#ask, #coach span, #res h2, #res p, #res li b, #res li span, #res .try, #shape-dock p, #shape-dock button span) { unicode-bidi: plaintext }
+#shape-dock { left: 50%; bottom: var(--safe-b); translate: -50% 0; width: min(560px, calc(100% - 16px)); display: grid; gap: 8px; justify-items: center; pointer-events: none }
+#shape-dock p { background: var(--navy); color: #fff; font-weight: 600; font-size: 16px; line-height: 1.25; border-radius: 18px; padding: 8px 16px; text-align: center; text-wrap: balance; max-width: 100% }
+#shape-dock .shape-row { display: flex; gap: 8px; width: 100%; justify-content: center; align-items: stretch }
+#shape-dock button { flex: 1 1 0; max-width: 180px; min-width: 0; min-height: 60px; background: #fff; color: var(--navy); border-radius: 20px; padding: 8px 6px 9px; display: grid; gap: 3px; justify-items: center; align-content: center; font-weight: 700; font-size: 16px; line-height: 1.12; box-shadow: 0 4px 0 #a9c6de; text-wrap: balance; animation: pop .35s cubic-bezier(.3, 1.7, .5, 1) backwards }
+#shape-dock button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a9c6de }
+#shape-dock button svg { width: 52px; height: 36px; fill: none; stroke: #2c5fd0; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+#shape-dock small { font-size: 13px; color: #3b5c7c; font-weight: 700; direction: ltr }
+@media (max-height: 560px) { #shape-dock { gap: 5px } #shape-dock p { font-size: 14.5px; padding: 5px 12px } #shape-dock button { min-height: 48px; padding: 5px; font-size: 15px } #shape-dock button svg { display: none } }
+@media (min-height: 561px) and (min-width: 700px) { #shape-dock p { font-size: 18px } }
+@media (prefers-reduced-motion: reduce) { #shape-dock button { animation: none } }
+/* a short wide screen: the buttons stand at the side, so the model gets the height */
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) { #shape-dock { left: auto; right: 8px; bottom: 10px; translate: 0; width: 172px } #shape-dock .shape-row { flex-direction: column; gap: 7px } #shape-dock button { flex: none; max-width: none; width: 100% } #ui:has(#shape-dock) #coach { left: 45% } }
