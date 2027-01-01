@@ -23,7 +23,7 @@ with sync_playwright() as p:
     until(A, lambda s: len(s["mates"]) == 1, "A sees B"); until(B, lambda s: len(s["mates"]) == 1, "B sees A")
     n0 = st(A)["mates"][0]["n"]; B.keyboard.down("s"); time.sleep(2.2); B.keyboard.up("s"); B.keyboard.down("d"); time.sleep(.5); B.keyboard.up("d"); until(A, lambda s: sum((x - y) ** 2 for x, y in zip(s["mates"][0]["n"], n0)) ** .5 * 20 > .5, "A sees B move"); time.sleep(1.2)
     A.screenshot(path=".shots/cr-3see.png"); B.screenshot(path=".shots/cr-4see.png")
-    B.evaluate("document.querySelector('#card .btn')?.click()")
+    B.evaluate("rumiGo('mistake',0,{hour:'day',season:'spring',weather:'clear'})"); time.sleep(2);  B.evaluate("document.querySelector('#card .btn')?.click()")
     if until(A, lambda s: s["mates"][0]["s"][8] >= 0, "B goes inside, A is told"): until(A, lambda s: not s["mates"][0]["on"], "B hidden while inside")
     B.context.close(); until(A, lambda s: not s["mates"], "B closes the page, A sees B leave")
     A.click("#ppl"); time.sleep(.3); A.screenshot(path=".shots/cr-5alone.png"); A.click("#join .btn"); time.sleep(.3); log("left:", A.get_attribute("#ppl", "class"))
