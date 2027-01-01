@@ -131,6 +131,28 @@ export const FORMS = {
       return smin(ell(x, y, z, 0, 0.92, 0, 0.58, 0.8, 0.54), ell(px, py, z, 0, 0, -0.06, 0.52, 0.27, 0.13), 0.2)
     }, face: [0, 1.12, 0.42, 0.3],
   },
+  bird: {
+    f: (x, y, z) => {
+      const ax = abs(x), px = (ax - 0.76) * 0.94 + (y - 1.1) * 0.34, py = -(ax - 0.76) * 0.34 + (y - 1.1) * 0.94
+      const body = smin(ell(x, y, z, 0, 0.82, -0.02, 0.56, 0.6, 0.62), ball(x, y, z, 0, 1.5, 0.1, 0.5), 0.3), wing = ell(px, py, z, 0, 0, -0.1, 0.52, 0.14, 0.36), tail = ell(x, y - z * 0.25, z, 0, 0.92, -0.86, 0.3, 0.1, 0.42)
+      const beak = ell(x, y, z, 0, 1.1, 0.62, 0.13, 0.09, 0.2), tuft = min(cap(x, y, z, 0, 1.92, 0.02, 0, 2.26, -0.16, 0.1, 0.05), cap(ax, y, z, 0.06, 1.92, 0, 0.2, 2.14, -0.14, 0.08, 0.04))
+      return smin(smin(smin(smin(body, wing, 0.16), tail, 0.16), beak, 0.05), tuft, 0.08)
+    }, face: [0, 1.54, 0.42, 0.3],
+  },
+  fish: {
+    f: (x, y, z) => {
+      const ax = abs(x), body = ell(x, y, z, 0, 0.86, 0.16, 0.58, 0.64, 0.86), tail = min(cap(x * 1.5, y, z, 0, 0.88, -0.6, 0, 1.34, -1.02, 0.13, 0.19), cap(x * 1.5, y, z, 0, 0.84, -0.6, 0, 0.44, -1.0, 0.13, 0.17)) * 0.8
+      const top = ell(x, y - z * 0.3, z, 0, 1.52, -0.1, 0.1, 0.34, 0.4), side = ell((ax - 0.68) * 0.9 + (y - 0.66) * 0.43, -(ax - 0.68) * 0.43 + (y - 0.66) * 0.9, z, 0, 0, -0.02, 0.34, 0.09, 0.24)
+      return smin(smin(smin(body, tail, 0.2), top, 0.12), side, 0.1)
+    }, face: [0, 0.94, 0.44, 0.33],
+  },
+  kangaroo: {
+    f: (x, y, z) => {
+      const ax = abs(x), body = smin(smin(ell(x, y, z, 0, 0.5, -0.12, 0.62, 0.5, 0.6), ell(x, y, z, 0, 1.0, 0, 0.44, 0.56, 0.42), 0.3), ell(x, y, z, 0, 1.64, 0.12, 0.5, 0.42, 0.46), 0.2)
+      const ears = cap(ax, y, z, 0.2, 1.95, 0.02, 0.36, 2.44, -0.06, 0.12, 0.08), tail = cap(x, y, z, 0, 0.34, -0.5, 0, 0.14, -1.18, 0.24, 0.1), feet = ell(ax, y, z, 0.36, 0.1, 0.34, 0.2, 0.13, 0.46), arms = cap(ax, y, z, 0.4, 1.08, 0.2, 0.3, 0.86, 0.52, 0.11, 0.1), pouch = ell(x, y, z, 0, 0.64, 0.34, 0.36, 0.3, 0.26)
+      return smin(smin(smin(smin(body, ears, 0.07), tail, 0.2), min(feet, arms), 0.09), pouch, 0.06)
+    }, face: [0, 1.66, 0.42, 0.29],
+  },
 } satisfies Record<string, Form>
 export type FormName = keyof typeof FORMS
 

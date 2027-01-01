@@ -27,6 +27,8 @@ export const sound = {
   hand(i: number) { this.note(hz(i + 3), 0, 0.15, 1.6) },
   tick() { this.note(1400, 0, 0.012, 0.05) }, tap() { this.note(hz(8), 0, 0.08, 0.2) },
   good() { [5, 7, 9, 12].forEach((n, i) => this.note(hz(n), i * 0.07, 0.13, 1.4)) }, flat() { this.note(hz(4), 0, 0.1, 0.5); this.note(hz(4), 0.16, 0.08, 0.5) }, close() { [6, 4, 1].forEach((n, i) => this.note(hz(n, 196), i * 0.12, 0.12, 0.7, 'triangle')) },
+  /** far thunder: low noise that rolls away */
+  thunder(v = 0.5) { if (!ac) return; const t = ac.currentTime + 0.25, n = ac.sampleRate * 2.6, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let x = 0; for (let i = 0; i < n; i++) { x = x * 0.985 + (Math.random() * 2 - 1) * 0.1; d[i] = x * (1 - i / n) ** 2 * (0.7 + 0.3 * Math.sin(i / 2600)) } const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = v * 2.2; s.connect(f).connect(g).connect(out); s.start(t) },
   say(i: number) { this.note(330 + (i * 47) % 260 + Math.random() * 40, 0, 0.05, 0.08, 'triangle') },
   win() { [0, 2, 4, 5, 7, 9, 10, 12].forEach((n, i) => this.note(hz(n + 3), i * 0.1, 0.15, 2.2)) },
   tune() { // a few slow notes now and then, never a loop

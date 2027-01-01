@@ -38,10 +38,10 @@ export class Sky extends THREE.Group {
     super()
     const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); }', fragmentShader: /* glsl */ `varying vec3 p; uniform vec3 up, sun, moon, fx; uniform float space, t, night, dusk, grey, bow, au, flash; ${GLSL_NOISE}
       void main(){ vec3 d = normalize(p); float y = dot(d, up);
-        vec3 c = mix(vec3(1.,.66,.4), vec3(.96,.8,.6), smoothstep(-.45,-.18,y)); c = mix(c, vec3(.3,.7,.84), smoothstep(-.22,.14,y)); c = mix(c, vec3(.06,.33,.72), smoothstep(.08,.7,y));
+        vec3 c = mix(vec3(.42,.78,.9), vec3(.82,.95,.93), smoothstep(-.6,-.16,y)); c = mix(c, vec3(.3,.7,.86), smoothstep(-.2,.16,y)); c = mix(c, vec3(.06,.33,.72), smoothstep(.08,.7,y));
         vec3 eve = mix(vec3(1.,.5,.34), vec3(.98,.55,.55), smoothstep(-.3,.05,y)); eve = mix(eve, vec3(.5,.36,.72), smoothstep(0.,.3,y)); eve = mix(eve, vec3(.12,.2,.52), smoothstep(.2,.8,y)); c = mix(c, eve, dusk * .85);
         float s = dot(d, sun); c += vec3(1.,.75,.42) * pow(max(s,0.), 14.) * (.38 + dusk * .4) * (1. - grey);
-        vec3 n = mix(vec3(.1,.22,.46), vec3(.012,.05,.17), smoothstep(-.15,.6,y)); c = mix(c, n, night * (1. - dusk * .35)); c = mix(c, vec3(1.,.97,.86), smoothstep(.9945,.9955,s) * (1. - night) * (1. - grey * .8));
+        vec3 n = mix(vec3(.1,.22,.46), vec3(.012,.05,.17), smoothstep(-.15,.6,y)); c = mix(c, n, night * (1. - dusk * .35)); c = mix(c, vec3(2.6,2.3,1.7), smoothstep(.9945,.9955,s) * (1. - night) * (1. - grey * .8));
         float m = dot(d, moon); vec3 mo = vec3(.96,.97,1.) * (.86 + .14 * vn(d * 90.)); c += vec3(.35,.5,.8) * pow(max(m,0.), 60.) * .5 * night; c = mix(c, mo, smoothstep(.9955,.9962,m) * night);
         float wisp = smoothstep(.5,.85, vn(d * vec3(5.,13.,5.) + t * .01) * .65 + vn(d * 21.) * .35) * smoothstep(-.05,.25,y); c = mix(c, mix(vec3(1.), vec3(.3,.4,.62), night), wisp * .38);
         vec3 deep = mix(vec3(0.,.075,.165), vec3(.01,.19,.32), smoothstep(-.9,.9,d.y + d.x * .5)); vec3 cell = floor(d * 90.); float st = nh(cell); vec3 f = fract(d * 90.) - .5; float star = step(.985, st) * smoothstep(.22,.0,length(f)) * (.55 + .45 * sin(t * 2. + st * 900.)); deep += star; c += star * night * smoothstep(-.05,.2,y) * (1. - grey);

@@ -3,8 +3,8 @@ import { time } from './slime.ts'
 import { GLSL_NOISE } from './noise.ts'
 import { air } from './sky.ts'
 /** Matte painted surface. Shadows turn blue instead of grey, edges catch the sky. `sway` bends by local height.
- *  Outdoors: `snow` 1 takes snow in winter, 2 has it all year; `turn` leaves change with the seasons; `bud` flowers are gone in winter; `lit` glows at night. */
-export function paint(o: { sway?: number; rim?: number; grain?: number; double?: boolean; leafy?: boolean; snow?: number; turn?: boolean; bud?: boolean; lit?: number } = {}) {
+ *  Outdoors: `snow` 1 takes snow in winter, 2 has it all year; `turn` leaves change with the seasons; `bud` flowers are gone in winter; `lit` glows at night; `near` fades right in front of the camera. */
+export function paint(o: { sway?: number; rim?: number; grain?: number; double?: boolean; leafy?: boolean; snow?: number; turn?: boolean; bud?: boolean; lit?: number; near?: boolean } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.25, side: o.double ? THREE.DoubleSide : THREE.FrontSide })
   const sway = o.sway ?? 0, rim = o.rim ?? 0.35, grain = o.grain ?? 0.06
   m.onBeforeCompile = (s) => {
@@ -30,9 +30,10 @@ export function paint(o: { sway?: number; rim?: number; grain?: number; double?:
       .replace('#include <color_fragment>', `#include <color_fragment>\n ${o.turn ? 'if (vColor.g > vColor.r * 1.02 || vColor.b < .12) diffuseColor.rgb = mix(vLo, vHi, smoothstep(.1, .62, vColor.g));' : ''}
  diffuseColor.rgb *= 1.0 + ${grain.toFixed(3)} * (vn(vP * 2.0) * 2.0 - 1.0 + .5 * (vn(vP * 7.0) * 2.0 - 1.0));`)
       .replace('#include <normal_fragment_maps>', o.leafy ? `{ vec3 q = vP * 2.6; float e = .09; float c0 = vn(q) + .6 * vn(q * 2.3); vec3 gr = vec3(vn(q + vec3(e,0.,0.)) + .6 * vn((q + vec3(e,0.,0.)) * 2.3), vn(q + vec3(0.,e,0.)) + .6 * vn((q + vec3(0.,e,0.)) * 2.3), vn(q + vec3(0.,0.,e)) + .6 * vn((q + vec3(0.,0.,e)) * 2.3)) - c0;
-        normal = normalize(normal - (viewMatrix * vec4(gr / e, 0.)).xyz * .24); diffuseColor.rgb *= .78 + .42 * smoothstep(.45, 1.1, c0); float vd = length(vViewPosition); if (vd < 3.4 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5) > smoothstep(1.6, 3.4, vd)) discard; }` : '#include <normal_fragment_maps>')
+        normal = normalize(normal - (viewMatrix * vec4(gr / e, 0.)).xyz * .24); diffuseColor.rgb *= .78 + .42 * smoothstep(.45, 1.1, c0);  }` : '#include <normal_fragment_maps>')
+      .replace('#include <clipping_planes_fragment>', o.leafy || o.near ? `#include <clipping_planes_fragment>\n { float vd = length(vViewPosition), n0 = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (vd < 5. && n0 > smoothstep(1.8, 5., vd)) discard; }` : '#include <clipping_planes_fragment>')
       .replace('#include <emissivemap_fragment>', `${o.snow ? `{ float tp = dot(inverseTransformDirection(normal, viewMatrix), normalize(vUp)); float sn = smoothstep(.3, .62, tp + (vn(vP * 1.4) - .5) * .3) * ${o.snow > 1 ? '1.0' : 'smoothstep(.15, .9, uS.w)'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.93,1.), sn); totalEmissiveRadiance += sn * vec3(.03,.06,.1); }` : ''} ${o.lit ? `totalEmissiveRadiance += vColor.rgb * uNight * ${o.lit.toFixed(2)};` : ''} float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += (diffuseColor.rgb * .6 + vec3(.25,.3,.35)) * fr * ${rim.toFixed(3)}; totalEmissiveRadiance += diffuseColor.rgb * vec3(.02,.06,.14);`)
   }
-  m.customProgramCacheKey = () => `paint${sway}|${rim}|${grain}|${o.leafy}|${o.snow}|${o.turn}|${o.bud}|${o.lit}`
+  m.customProgramCacheKey = () => `paint${sway}|${rim}|${grain}|${o.leafy}|${o.snow}|${o.turn}|${o.bud}|${o.lit}|${o.near}`
   return m
 }

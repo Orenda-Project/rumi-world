@@ -12,3 +12,4 @@ export function T(s: string, v?: Record<string, string | number>): string {
 }
 /** a name or number in the middle of a sentence keeps its own direction */
 export const isUr = lang === 'ur'
+if (isUr && typeof document !== 'undefined') { document.documentElement.lang = 'ur' }
