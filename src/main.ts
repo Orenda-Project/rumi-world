@@ -14,6 +14,7 @@ import { Lands } from './lands.ts'
 import { openMap } from './map.ts'
 import { airStep, flap, go, uphill } from './move.ts'
 import { paint } from './paint.ts'
+import { Life } from './life.ts' // [life]
 import { R, SITES, ang, dirOf, landAt, siteOf } from './ground.ts'
 import { Sky, type Season, type Weather } from './sky.ts'
 import { EARN } from './rounds.ts'
@@ -57,6 +58,7 @@ const me = new Slime({ color: save.color }, true); me.scale.setScalar(0.54); sce
 const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,31,63,.62)'); r.addColorStop(0.55, 'rgba(0,31,63,.42)'); r.addColorStop(1, 'rgba(0,31,63,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) })()
 const under = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); scene.add(under)
 const goo = new Goo(); scene.add(goo)
+const life = new Life(planet, hi); scene.add(life); try { life.restore(JSON.parse(localStorage.getItem('rumi-pet') ?? 'null')) } catch { /* storage blocked */ } // [life]
 const crew = new Crew(planet, COLORS.map(([c]) => c)); scene.add(crew)
 const P = { n: SITES[0].n.clone(), fwd: new THREE.Vector3(0, 0, -1), head: new THREE.Vector3(0, 0, -1), y: 14, r: R + 14, vy: 0, sp: 0, ph: 0, air: true, still: 2, hop: 0, wet: false, beat: 0, cam: 0, dist: 0, ride: null as Ride | null }
 const worn = new THREE.Mesh(undefined, paint({ lit: 0.15 })); worn.castShadow = true; worn.visible = false; me.mesh.add(worn)
@@ -255,6 +257,7 @@ function frame(now: number) {
   wave.t += dt; wave.m.visible = wave.t < 1.1; if (wave.m.visible) { const k = wave.t / 1.1; wave.m.position.copy(wave.n).multiplyScalar(planet.ground(wave.n) + 0.5); wave.m.quaternion.setFromUnitVectors(v3.set(0, 0, 1), wave.n); wave.m.scale.setScalar(0.6 + k * 6); wave.m.material.opacity = (1 - k) * 0.8 }
   const to = mode === 'world' && !P.ride ? todo() : undefined, job = mode === 'world' && folk.job ? target() : null; spark.visible = job ? ang(job, P.n) > 3 : !!to && near?.key !== to.id; if (spark.visible) { const d = job ?? route(to!), a = Math.acos(Math.min(1, P.n.dot(d))), s = a < 0.001 ? 1 : Math.min(1, (3.1 + Math.sin(time.value * 1.7) * 0.5) / (a * R)); v3.copy(P.n).lerp(d, s).normalize(); spark.position.lerp(v3.multiplyScalar(Math.max(planet.ground(v3), P.air ? P.r : 0) + 0.95 + Math.sin(time.value * 3) * 0.14), Math.min(1, dt * 5)) }
   if (crew.step(dt, P.n, mode !== 'title') && mode === 'world') { me.kick(6); sound.good(); buzz(12) }
+  if (mode === 'world' || mode === 'land') { const e = life.tick(dt, { n: P.n, pos: me.position, form: asShape ?? 'blob', y: P.y }, cEye, sky); if (e) { ui.toast(e.fact ? `${e.text} ${e.fact}` : e.text, 6); if (e.kind === 'pet') try { localStorage.setItem('rumi-pet', JSON.stringify(life.petState)) } catch { /* private mode */ } } } // [life]
   me.update(dt); goo.up.copy(P.n); goo.tick(dt); planet.update(dt, cEye); quake = Math.max(0, quake - dt); shake = Math.max(quake, lands.tick(dt, P.n, cEye)); if (mode !== 'title') people2(dt); draw(scene, camera)
 }
 function draw(s: THREE.Scene, c: THREE.PerspectiveCamera) { if (composer) { pass.scene = s; pass.camera = c; composer.render() } else renderer.render(s, c) }
