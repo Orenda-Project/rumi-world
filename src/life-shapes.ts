@@ -8,6 +8,10 @@ type V = [number, number, number]
 type Limb = [number, number, number, number]
 const still: Limb = [0, 0, 0, 0]
 
+/** how round things are: animals are small on screen, and a phone gets fewer triangles still */
+let lod = 1
+const round = (seg: number) => Math.max(5, Math.round(seg * lod))
+
 class Body {
   k = new Kit(); limb = still; glow = 0
   add(g: THREE.BufferGeometry, c: string, pos: V = [0, 0, 0], scale: number | V = 1, rot: V = [0, 0, 0], top?: string) {
@@ -15,9 +19,9 @@ class Body {
     for (let i = 0; i < n; i++) a.set(this.limb, i * 4)
     p.setAttribute('aLimb', new THREE.BufferAttribute(a, 4)); p.setAttribute('aGlow', new THREE.BufferAttribute(w, 1)); return this
   }
-  ball(c: string, pos: V, s: number | V, rot: V = [0, 0, 0], top?: string, seg = 10) { return this.add(new THREE.SphereGeometry(1, seg, Math.ceil(seg * 0.7)), c, pos, s, rot, top) }
-  cone(c: string, pos: V, r: number, h: number, rot: V = [0, 0, 0], flat = 1, top?: string) { return this.add(new THREE.ConeGeometry(r, h, 9), c, pos, [1, 1, flat], rot, top) }
-  tube(c: string, pos: V, r: number, len: number, rot: V = [0, 0, 0], top?: string) { return this.add(new THREE.CapsuleGeometry(r, len, 3, 8), c, pos, 1, rot, top) }
+  ball(c: string, pos: V, s: number | V, rot: V = [0, 0, 0], top?: string, seg = 10) { const n = round(seg); return this.add(new THREE.SphereGeometry(1, n, Math.ceil(n * 0.7)), c, pos, s, rot, top) }
+  cone(c: string, pos: V, r: number, h: number, rot: V = [0, 0, 0], flat = 1, top?: string) { return this.add(new THREE.ConeGeometry(r, h, round(9)), c, pos, [1, 1, flat], rot, top) }
+  tube(c: string, pos: V, r: number, len: number, rot: V = [0, 0, 0], top?: string) { return this.add(new THREE.CapsuleGeometry(r, len, lod < 0.7 ? 2 : 3, round(8)), c, pos, 1, rot, top) }
   move(limb: Limb, f: () => void) { const was = this.limb; this.limb = limb; f(); this.limb = was; return this }
   /** two big round eyes looking forward, a little apart */
   eyes(x: number, y: number, z: number, r: number) {
@@ -52,7 +56,8 @@ function fox(color: string, chest: string, tip: string, ear: number) {
     extra: (m) => { m.ball(chest, [0, 0.27, 0.17], [0.13, 0.13, 0.11]); m.move([4, 0, 0, -0.24], () => { m.ball(color, [0, 0.38, -0.4], [0.12, 0.12, 0.23], [0.6, 0, 0]); m.ball(tip, [0, 0.5, -0.56], [0.085, 0.085, 0.12], [0.6, 0, 0]) }) } })
 }
 
-export function shapes() {
+export function shapes(hi = true) {
+  lod = hi ? 0.85 : 0.65
   const g: Record<string, THREE.BufferGeometry> = {}
   g.rabbit = beast({ body: [0.17, 0.17, 0.2], at: 0.21, color: '#f4eefc', top: WHITE, head: 0.17, hy: 0.42, hz: 0.14, leg: 0.12, lr: 0.05, eye: 0.058,
     face: (m, y, z, r) => { nose('#ff6f91', WHITE)(m, y, z, r); for (const s of [-1, 1]) { m.ball('#f4eefc', [s * 0.07, y + 0.27, z - 0.04], [0.052, 0.17, 0.035], [-0.2, 0, -s * 0.22]); m.ball(PINK, [s * 0.071, y + 0.27, z - 0.012], [0.028, 0.125, 0.018], [-0.2, 0, -s * 0.22]); m.ball(PINK, [s * 0.11, y - 0.06, z + 0.12], [0.035, 0.022, 0.02]) } },
@@ -152,6 +157,18 @@ export function shapes() {
   g.pet = (() => { const m = b(), c = '#5fe6c4', t = '#c4fff0'
     m.ball(c, [0, 0.24, 0], [0.22, 0.2, 0.21], [0, 0, 0], t, 18); m.eyes(0.082, 0.29, 0.16, 0.07); for (const s of [-1, 1]) { m.ball(PINK, [s * 0.14, 0.2, 0.165], [0.035, 0.022, 0.018]); m.cone(c, [s * 0.14, 0.47, -0.02], 0.065, 0.18, [0, 0, -s * 0.55], 0.6, '#ffd93d'); m.move([2, s, s * 0.2, 0.24], () => { m.ball(t, [s * 0.235, 0.22, -0.02], [0.05, 0.08, 0.065]) }) }
     m.ball('#ffb020', [0, 0.23, 0.22], [0.035, 0.022, 0.03]); m.legs('#ffb020', 0.085, 0.02, 0.09, 0.035, '#ffb020', true); m.tube(c, [0, 0.47, 0], 0.012, 0.07, [0, 0, 0.3]); m.glow = 1; m.ball('#fff59a', [-0.02, 0.54, 0], 0.035); return m.done() })()
+  g.dragonling = beast({ body: [0.16, 0.17, 0.2], at: 0.25, color: '#b06cff', top: '#d3a8ff', head: 0.18, hy: 0.52, hz: 0.14, leg: 0.15, lr: 0.05, foot: '#ffd45e', eye: 0.062,
+    face: (m, y, z, r) => { m.ball('#d9b8ff', [0, y - r * 0.3, z + r * 0.78], [r * 0.5, r * 0.34, r * 0.42]); for (const s of [-1, 1]) { m.ball(NAVY, [s * r * 0.16, y - r * 0.2, z + r * 1.18], r * 0.06); m.cone('#ffd45e', [s * r * 0.5, y + r * 0.98, z - r * 0.2], r * 0.17, r * 0.65, [-0.45, 0, -s * 0.35]); m.ball(PINK, [s * r * 0.62, y - r * 0.28, z + r * 0.68], [r * 0.16, r * 0.1, r * 0.08]) } },
+    extra: (m) => { m.ball('#ffe9a8', [0, 0.23, 0.08], [0.11, 0.13, 0.13]); for (const s of [-1, 1]) m.move([2, s, s * 0.11, 0.34], () => { m.cone('#ff8fc7', [s * 0.27, 0.42, -0.06], 0.11, 0.32, [0, 0, -s * 1.25], 0.16, '#ffd0e8'); m.cone('#ff8fc7', [s * 0.23, 0.35, -0.1], 0.07, 0.22, [0, 0, -s * 1.9], 0.16) })
+      m.move([4, 0, 0, -0.16], () => { m.cone('#b06cff', [0, 0.23, -0.34], 0.08, 0.36, [-Math.PI / 2 + 0.25, 0, 0]); m.cone('#ffd45e', [0, 0.29, -0.52], 0.06, 0.11, [-1.2, 0, 0], 0.3) }); for (const [y, z] of [[0.43, -0.07], [0.37, -0.17]]) m.cone('#ffd45e', [0, y, z], 0.04, 0.09, [-0.5, 0, 0], 0.4) } })
+  g.dragonhead = (() => { const m = b(), c = '#27d6b4', t = '#9dffe4'; m.glow = 0.25
+    m.ball(c, [0, 0, 0], [0.34, 0.31, 0.38], [0, 0, 0], t, 16); m.ball(t, [0, -0.08, 0.34], [0.24, 0.17, 0.22]); m.eyes(0.15, 0.1, 0.26, 0.11)
+    for (const s of [-1, 1]) { m.ball(NAVY, [s * 0.08, -0.03, 0.55], 0.028); m.tube('#ffd45e', [s * 0.17, 0.37, -0.12], 0.035, 0.3, [-0.6, 0, -s * 0.4]); m.tube('#ffd45e', [s * 0.25, 0.45, -0.14], 0.022, 0.1, [0, 0, -s * 1.1]); m.tube('#ff8fc7', [s * 0.3, -0.1, 0.4], 0.016, 0.34, [0.3, 0, -s * 1.2]); m.ball(PINK, [s * 0.27, -0.06, 0.24], [0.04, 0.05, 0.07]) }
+    for (const [y, z] of [[0.33, -0.08], [0.24, -0.27], [0.09, -0.38]]) m.cone('#ff8fc7', [0, y, z], 0.09, 0.2, [-0.9, 0, 0], 0.4, '#ffd45e'); return m.done() })()
+  g.dragontail = (() => { const m = b(), c = '#27d6b4', t = '#9dffe4'; m.glow = 0.25
+    m.ball(c, [0, 0, 0], [0.24, 0.23, 0.36], [0, 0, 0], t, 12); m.ball('#ffe9a8', [0, -0.1, 0], [0.17, 0.14, 0.31]); m.cone('#ff8fc7', [0, 0.27, -0.06], 0.09, 0.22, [-0.6, 0, 0], 0.35, '#ffd45e')
+    for (const s of [-1, 1]) m.move([2, s, s * 0.18, 0], () => { m.ball('#ffd45e', [s * 0.34, -0.03, -0.03], [0.17, 0.018, 0.08], [0, s * 0.5, 0]) }); return m.done() })()
+  g.ember = (() => { const m = b(); m.glow = 1.6; m.add(new THREE.OctahedronGeometry(0.06), '#ffd45e', [0, 0, 0], 1, [0, 0, 0], '#ff7fb0'); return m.done() })()
   // ---- things
   g.egg = (() => { const m = b(), egg = () => lathe([[0, 0], [0.17, 0.035], [0.25, 0.18], [0.22, 0.38], [0.12, 0.52], [0, 0.57]], 20)
     m.add(egg(), '#fff2d8', [0, 0.04, 0], 1, [0, 0, 0], '#ffffff'); for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 0.14 + (i % 4) * 0.095, r = y < 0.2 ? 0.235 : y < 0.35 ? 0.24 : 0.19; m.ball(['#5fe6c4', '#ff9fc0', '#8fd0ff'][i % 3], [Math.cos(a) * r, y + 0.04, Math.sin(a) * r], 0.045, [0, 0, 0], undefined, 8) }

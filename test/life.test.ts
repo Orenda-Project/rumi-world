@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EXTRA, FOX_STOPS, HATCH, KINDS, asleep, brood, chaseStep, mood, starDeer, startles, stroll, warmEgg } from '../src/life-rules.ts'
+import { EXTRA, FOX_STOPS, HATCH, KINDS, asleep, brood, chaseStep, mood, skyDragon, starDeer, startles, stroll, warmEgg } from '../src/life-rules.ts'
 import UR from '../src/ur/life.ts'
 
 test('every kind is complete, unique and has Urdu', () => {
@@ -27,4 +27,8 @@ test('sleep, seasons, reactions, the star deer and the egg', () => {
   assert.ok(startles('megaphone', 4)); assert.ok(!startles('blob', 4))
   assert.ok(starDeer(0.84, 3, 5).on); assert.ok(!starDeer(0.3, 3, 5).on); for (let d = 0; d < 60; d++) { const p = starDeer(0.8, d, 5).spot; assert.ok(p >= 0 && p < 5) }
   let w = 0; for (let i = 0; i < 31; i++) w = warmEgg(w, 1, 0.1); assert.ok(w >= HATCH); assert.equal(warmEgg(1, 9, 1), 0)
+})
+test('the Sky Dragon is rare and the same for everybody', () => {
+  let on = 0; for (let t = 0; t < 420 * 20; t++) if (skyDragon(t).on) on++
+  assert.equal(on, 60 * 20); assert.equal(skyDragon(5).bearing, skyDragon(59).bearing); assert.notEqual(skyDragon(5).bearing, skyDragon(425).bearing)
 })

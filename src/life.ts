@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { sound } from './audio.ts'
 import { ISLE, LAND, R, dirOf, height, roadDist, siteDist } from './ground.ts'
 import { T } from './i18n.ts'
-import { EXTRA, FOX_TROT, HATCH, KINDS, RABBIT_RUN, asleep, birdsAway, brood, chaseStep, hash, mood, starDeer, startles, stroll, warmEgg, type Nature, type Way } from './life-rules.ts'
+import { EXTRA, FOX_TROT, HATCH, KINDS, RABBIT_RUN, asleep, birdsAway, brood, chaseStep, hash, mood, skyDragon, SKY_FOR, SKY_LOOP, starDeer, startles, stroll, warmEgg, type Nature, type Way } from './life-rules.ts'
 import { shapes } from './life-shapes.ts'
 import { rng } from './noise.ts'
 import { paint } from './paint.ts'
@@ -23,7 +23,7 @@ const GROUND: Record<string, Way_> = {
   rabbit: W('shy', 'day', 2.4, 3.5, 0.55, 2.2, RABBIT_RUN, 4, 0.2), chicken: W('curious', 'day', 1.8, 4, 0.45, 1.4, 2.6, 4, 0.18), cow: W('still', 'day', 1.6, 12, 0.65, 0.7, 1.4, 4.5, 0.5), sheep: W('still', 'day', 1.5, 9, 0.6, 0.8, 1.6, 4.5, 0.34),
   deer: W('shy', 'day', 3, 8, 0.55, 1.6, 4.4, 6, 0.34), fox: W('still', 'day', 3, 6, 0.4, 1.8, FOX_TROT, 5, 0.28), owl: W('still', 'night', 0, 9, 1, 0.5, 1, 5, 0.2),
   seal: W('curious', 'day', 1.4, 7, 0.65, 0.8, 1.6, 4.5, 0.32), snowfox: W('curious', 'day', 3, 6, 0.4, 2, 3, 4.5, 0.28), lizard: W('shy', 'day', 1.8, 4, 0.75, 1.8, 4, 3.4, 0.1), fennec: W('curious', 'day', 2.4, 5, 0.45, 2, 3, 4, 0.26),
-  turtle: W('curious', 'day', 1.4, 11, 0.4, 0.4, 0.6, 3.6, 0.28), crab: W('shy', 'day', 1.4, 3, 0.45, 1.5, 2.8, 3.6, 0.18), salamander: W('curious', 'any', 1.8, 5, 0.5, 1, 1.6, 3.6, 0.14), frog: W('shy', 'day', 0.9, 4.5, 0.82, 2.4, 3.4, 4, 0.16), tiger: W('still', 'any', 0, 9, 1, 0.5, 1, 5.5, 0.55),
+  turtle: W('curious', 'day', 1.4, 11, 0.4, 0.4, 0.6, 3.6, 0.28), crab: W('shy', 'day', 1.4, 3, 0.45, 1.5, 2.8, 3.6, 0.18), salamander: W('curious', 'any', 1.8, 5, 0.5, 1, 1.6, 3.6, 0.14), dragonling: W('curious', 'day', 2.2, 5, 0.45, 1.2, 2.2, 5, 0.26), frog: W('shy', 'day', 0.9, 4.5, 0.82, 2.4, 3.4, 4, 0.16), tiger: W('still', 'any', 0, 9, 1, 0.5, 1, 5.5, 0.55),
 }
 const LIMB = /* glsl */ `vec3 transformed = position; { float ty = aLimb.x; vGl = aGlow;
   if (ty > .5 && ty < 1.5) { float a = sin(aAnim.x + aLimb.y) * aAnim.y; vec2 p = transformed.yz - aLimb.zw; transformed.yz = aLimb.zw + vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); }
@@ -59,8 +59,8 @@ class Herd {
 
 /** a patch of ground with its own flat x/z, in units */
 class Home {
-  e1: THREE.Vector3; e2: THREE.Vector3; obstacles: Obstacle[]
-  constructor(readonly n: THREE.Vector3, planet: Planet, spin = 0) { this.e1 = anyTangent(n, spin); this.e2 = anyTangent(n, spin + Math.PI / 2); this.obstacles = planet.obstacles.filter((o) => o.n.distanceTo(n) * R < 14) }
+  e1: THREE.Vector3; e2: THREE.Vector3; obstacles: Obstacle[]; readonly mates: Beast[] = []
+  constructor(readonly n: THREE.Vector3, planet: Planet, spin: number, readonly id: number) { this.e1 = anyTangent(n, spin); this.e2 = anyTangent(n, spin + Math.PI / 2); this.obstacles = planet.obstacles.filter((o) => o.n.distanceTo(n) * R < 14) }
   at(x: number, z: number, out: THREE.Vector3) { return out.copy(this.n).addScaledVector(this.e1, x / R).addScaledVector(this.e2, z / R).normalize() }
   x(n: THREE.Vector3) { return n.dot(this.e1) * R }
   z(n: THREE.Vector3) { return n.dot(this.e2) * R }
@@ -84,7 +84,7 @@ export class Life extends THREE.Group {
 
   constructor(private planet: Planet, private hi: boolean) {
     super()
-    const g = shapes(), mat = skin(), many: Record<string, number> = { drop: 60, z: 24, print: 40, post: 40, fish: 60, butterfly: 30, firefly: 60, rabbit: 24, chick: 16 }
+    const g = shapes(hi), mat = skin(), many: Record<string, number> = { drop: 60, z: 24, print: 40, post: 40, fish: 60, butterfly: 30, firefly: 60, rabbit: 24, chick: 16, ember: 24, dragontail: 24 }
     for (const k in g) { const h = new Herd(g[k], mat, many[k] ?? 16, k === 'fish' || k === 'butterfly'); this.herds[k] = h; this.add(h.mesh) }
     const disc = new THREE.CircleGeometry(1, 16); disc.rotateX(-Math.PI / 2)
     this.shade = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: '#08224a', transparent: true, opacity: 0.26, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 96); this.shade.count = 0; this.shade.frustumCulled = false; this.add(this.shade)
@@ -95,38 +95,41 @@ export class Life extends THREE.Group {
   restore(s: PetState | null | undefined) { this.pet.hatched = !!s?.hatched; this.pet.placed = false }
 
   // ---- who lives where
-  private spot(c: THREE.Vector3, spread: number, lo: number, hi: number, seed: number, clear = 1.4, road = 2) {
-    const rand = rng(seed), n = new THREE.Vector3(); let best = c.clone(), score = -1e9; const around = this.planet.obstacles.filter((o) => o.n.distanceTo(c) * R < spread * 2 + 8)
+  /** only the ground, roads and buildings decide: trees differ between high and low quality, and the animals must not */
+  private spot(c: THREE.Vector3, spread: number, lo: number, hi: number, seed: number, road = 2) {
+    const rand = rng(seed), n = new THREE.Vector3(); let best = c.clone(), score = -1e9
     for (let t = 0; t < 260; t++) {
       const e1 = anyTangent(c, rand() * TAU), d = (Math.sqrt(rand()) * spread * (1 + t / 260)) / R; n.copy(c).addScaledVector(e1, d).normalize()
-      const h = height(n), sd = siteDist(n), rd = roadDist(n); let gap = 9
-      for (const o of around) gap = Math.min(gap, o.n.distanceTo(n) * R - o.r)
+      const h = height(n), sd = siteDist(n), rd = roadDist(n)
       // the ground around it should be dry or wet like the middle, and not a cliff
       let rough = 0; for (let k = 0; k < 4; k++) { const q = height(this.a.copy(n).addScaledVector(anyTangent(n, k * 1.57), 1.3 / R).normalize()); rough = Math.max(rough, Math.abs(q - h), q < lo ? 1 : 0) }
-      const ok = Math.min(0, h - lo) * 20 + Math.min(0, hi - h) * 20 + Math.min(0, gap - clear) * 4 + Math.min(0, sd - 5) * 3 + Math.min(0, rd - road) * 3 - rough
+      const ok = Math.min(0, h - lo) * 20 + Math.min(0, hi - h) * 20 + Math.min(0, sd - 5) * 3 + Math.min(0, rd - road) * 3 - rough
       if (ok > score) { score = ok; best = n.clone() } if (ok > -0.25) break
     }
     return best
   }
-  private home(c: THREE.Vector3, spread: number, lo: number, hi: number, seed: number, clear?: number, road?: number) { return new Home(this.spot(c, spread, lo, hi, seed, clear, road), this.planet, hash(seed) * 6) }
+  private home(c: THREE.Vector3, spread: number, lo: number, hi: number, seed: number, road?: number) { return new Home(this.spot(c, spread, lo, hi, seed, road), this.planet, hash(seed) * 6, seed) }
   private beast(kind: string, home: Home, x: number, z: number, o: Partial<Beast> = {}) {
-    const b: Beast = { kind, herd: kind, home, seed: this.beasts.length * 7.13 + 1, i: this.beasts.length, x, z, ox: x, oz: z, face: hash(this.beasts.length) * TAU, y: 0, vy: 0, gait: 0, amp: 0, head: 0, seen: -9, size: 1, hid: 0, n: home.at(x, z, new THREE.Vector3()), h: 0, hx: 99, hz: 99, lx: x, lz: z, state: 0, ...o }
-    this.beasts.push(b); return b
+    // numbered inside its own family, so a phone that draws fewer still agrees about the ones it has
+    const herd = o.herd ?? kind, young = !!o.parent, i = this.beasts.filter((x) => x.home === home && x.herd === herd && !!x.parent === young).length, seed = home.id * 31 + hash(herd.length * 3.7 + herd.charCodeAt(0) + herd.charCodeAt(1)) * 997 + (young ? 50 : 0) + i * 7.13
+    const b: Beast = { kind, herd, home, seed, i, x, z, ox: x, oz: z, face: hash(seed) * TAU, y: 0, vy: 0, gait: 0, amp: 0, head: 0, seen: -9, size: 1, hid: 0, n: home.at(x, z, new THREE.Vector3()), h: 0, hx: 99, hz: 99, lx: x, lz: z, state: 0, ...o }
+    this.beasts.push(b); home.mates.push(b); return b
   }
-  private band(kind: string, home: Home, count: number, spread: number, o: Partial<Beast> = {}) { return Array.from({ length: count }, (_, i) => { const a = i * 2.4 + home.n.x * 9, r = spread * Math.sqrt((i + 0.4) / count); return this.beast(kind, home, Math.cos(a) * r, Math.sin(a) * r, { size: 0.92 + hash(i * 3.3) * 0.18, ...o }) }) }
+  private band(kind: string, home: Home, count: number, spread: number, o: Partial<Beast> = {}) { return Array.from({ length: this.few(count) }, (_, i) => { const a = i * 2.4 + home.n.x * 9, r = spread * Math.sqrt((i + 0.4) / count); return this.beast(kind, home, Math.cos(a) * r, Math.sin(a) * r, { size: 0.92 + hash(i * 3.3) * 0.18, ...o }) }) }
+  private few(k: number) { return this.hi ? k : Math.max(1, Math.ceil(k / 2)) }
   private prop(herd: string, home: Home, x: number, z: number, face = 0, size = 1, sink = 0.02) { const n = home.at(x, z, new THREE.Vector3()), p = { herd, home, x, z, face, size, sink, n, h: Math.max(0, this.planet.ground(n) - R) }; this.props.push(p); return p }
 
   private populate() {
-    const few = (k: number) => this.hi ? k : Math.max(1, Math.ceil(k / 2)), M = (th: number, az: number, seed: number, clear = 1.6) => this.home(dirOf(th, az), 4, 0.35, 2.4, seed, clear)
+    const few = (k: number) => this.few(k), M = (th: number, az: number, seed: number) => this.home(dirOf(th, az), 4, 0.35, 2.4, seed)
     // ---- meadow
-    for (const [th, az, seed] of [[19, 315, 3], [34, 140, 5], [40, 230, 9]]) { const h = M(th, az, seed), burrow = { x: 1.7, z: -1.2 }, mum = this.band('rabbit', h, few(3), 1.6, { burrow }); this.prop('burrow', h, burrow.x, burrow.z, Math.atan2(-1.7, 1.2), 1.2); this.beast('rabbit', h, 0.4, 0.4, { parent: mum[0], burrow }) }
-    for (const [th, az, seed] of [[18, 40, 11], [33, 320, 13], [42, 150, 17]]) { const h = M(th, az, seed, 0.6); this.flits.push({ herd: 'butterfly', home: h, count: few(5), r: 2.2, lift: 0.75, when: 'day', reach: 3.6, seed }) }
-    for (const [th, az, seed] of [[23, 70, 19], [37, 205, 23]]) { const h = M(th, az, seed, 1); this.prop('bloom', h, 0, 0, 0, 1.3); this.prop('bloom', h, 0.9, 0.5, 1, 1.1); this.prop('bloom', h, -0.6, 0.8, 2); this.flits.push({ herd: 'bee', home: h, count: few(5), r: 0.9, lift: 0.5, when: 'day', reach: 3.2, seed }) }
-    this.flock = { home: M(22, 238, 29, 2.2), winter: this.home(LAND.jungle.n, 6, 0.4, 3, 31, 1), m: -1, told: null }
+    for (const [th, az, seed] of [[19, 315, 3], [34, 140, 5], [40, 230, 9]]) { const h = M(th, az, seed), burrow = { x: 1.7, z: -1.2 }, mum = this.band('rabbit', h, 3, 1.6, { burrow, size: 1.35 }); this.prop('burrow', h, burrow.x, burrow.z, Math.atan2(-1.7, 1.2), 1.2); this.beast('rabbit', h, 0.4, 0.4, { parent: mum[0], burrow, size: 1.35 }) }
+    for (const [th, az, seed] of [[18, 40, 11], [33, 320, 13], [42, 150, 17]]) { const h = M(th, az, seed); this.flits.push({ herd: 'butterfly', home: h, count: few(5), r: 2.2, lift: 0.75, when: 'day', reach: 3.6, seed }) }
+    for (const [th, az, seed] of [[23, 70, 19], [37, 205, 23]]) { const h = M(th, az, seed); this.prop('bloom', h, 0, 0, 0, 1.3); this.prop('bloom', h, 0.9, 0.5, 1, 1.1); this.prop('bloom', h, -0.6, 0.8, 2); this.flits.push({ herd: 'bee', home: h, count: few(5), r: 0.9, lift: 0.5, when: 'day', reach: 3.2, seed }) }
+    this.flock = { home: M(22, 238, 29), winter: this.home(LAND.jungle.n, 6, 0.4, 3, 31), m: -1, told: null }
     this.prop('eggs', this.flock.home, 2.1, 1.1, 0, 1.2); this.prop('nest', this.flock.home, -1.9, -1.4, 0, 1.2)
-    const farm = this.home(dirOf(36, 55), 5, 0.4, 2.4, 41, 3.4, 2.6)
-    const hens = this.band('chicken', farm, few(4), 1.3); this.band('cow', farm, few(2), 0.1).forEach((c, i) => { c.ox = c.x = i ? -2.1 : 2.2; c.oz = c.z = i ? 0.9 : -0.6 })
-    const ewes = this.band('sheep', farm, few(2), 0.1); ewes.forEach((c, i) => { c.ox = c.x = i ? 0.3 : -1.2; c.oz = c.z = i ? -2.2 : -1.8 })
+    const farm = this.home(dirOf(36, 55), 5, 0.4, 2.4, 41, 2.6)
+    const hens = this.band('chicken', farm, 4, 1.3); this.band('cow', farm, 2, 0.1).forEach((c, i) => { c.ox = c.x = i ? -2.1 : 2.2; c.oz = c.z = i ? 0.9 : -0.6 })
+    const ewes = this.band('sheep', farm, 2, 0.1); ewes.forEach((c, i) => { c.ox = c.x = i ? 0.3 : -1.2; c.oz = c.z = i ? -2.2 : -1.8 })
     for (let i = 0; i < few(4); i++) this.beast('chicken', farm, 0.3, 0.3, { herd: 'chick', parent: hens[i % 2 && hens.length > 1 ? 1 : 0], state: i })
     this.beast('sheep', farm, 0, -1.4, { parent: ewes[0] })
     this.prop('eggs', farm, 0.9, 1.9, 0, 1); this.prop('hut', farm, -2.6, -2.6, 0.8)
@@ -135,40 +138,41 @@ export class Life extends THREE.Group {
     for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU; if (Math.abs(lerpA(0, a - gate, 1)) < 0.65) continue; this.prop('post', farm, Math.sin(a) * 4, Math.cos(a) * 4, a, 1.1, 0.06) }
     // ---- forest
     const F = LAND.forest.n
-    for (const [k, seed] of [[0, 51], [1, 53]]) { const h = this.home(k ? dirOf(106, 30) : dirOf(92, 44), 6, 0.4, 2.8, seed, 2.8, 1.4); const d = this.band('deer', h, few(3), 2); this.beast('deer', h, 1, 1, { parent: d[0] }) }
-    { const h = this.home(F, 7, 0.4, 2.8, 57, 3, 1.4), burrow = { x: -2, z: 1.4 }; this.band('rabbit', h, few(3), 1.8, { burrow }); this.beast('fox', h, 3.2, -2, { state: 1 }); this.prop('burrow', h, burrow.x, burrow.z, Math.atan2(2, -1.4), 1.2)
+    for (const [k, seed] of [[0, 51], [1, 53]]) { const h = this.home(k ? dirOf(106, 30) : dirOf(92, 44), 6, 0.4, 2.8, seed, 1.4); const d = this.band('deer', h, 3, 2); this.beast('deer', h, 1, 1, { parent: d[0] }) }
+    { const h = this.home(F, 7, 0.4, 2.8, 57, 1.4), burrow = { x: -2, z: 1.4 }; this.band('rabbit', h, 3, 1.8, { burrow, size: 1.35 }); this.beast('fox', h, 3.2, -2, { state: 1 }); this.prop('burrow', h, burrow.x, burrow.z, Math.atan2(2, -1.4), 1.2)
       this.flits.push({ herd: 'firefly', home: h, count: few(24), r: 4.5, lift: 0.9, when: 'night', reach: 4, seed: 57 }) }
-    { const h = this.home(F, 9, 0.4, 2.8, 61, 2.8, 1.4); for (let i = 0; i < few(3); i++) { const x = (i - 1) * 1.5, z = (i % 2) * 0.8; this.prop('perch', h, x, z, i, 0.9); this.beast('owl', h, x, z, { y: 1.05, size: 1.15 }) } this.flits.push({ herd: 'firefly', home: h, count: few(16), r: 3.5, lift: 1.1, when: 'night', reach: 4, seed: 61 }) }
-    this.flits.push({ herd: 'firefly', home: M(16, 250, 67, 0.6), count: few(14), r: 3, lift: 0.7, when: 'night', reach: 4, seed: 67 })
+    { const h = this.home(F, 9, 0.4, 2.8, 61, 1.4); for (let i = 0; i < few(3); i++) { const x = (i - 1) * 1.5, z = (i % 2) * 0.8; this.prop('perch', h, x, z, i, 0.9); this.beast('owl', h, x, z, { y: 1.05, size: 1.15 }) } this.flits.push({ herd: 'firefly', home: h, count: few(16), r: 3.5, lift: 1.1, when: 'night', reach: 4, seed: 61 }) }
+    this.flits.push({ herd: 'firefly', home: M(16, 250, 67), count: few(14), r: 3, lift: 0.7, when: 'night', reach: 4, seed: 67 })
     // ---- snow
     const S = LAND.snow.n
-    this.lines.push({ herd: 'penguin', kind: 'penguin', home: this.home(dirOf(114, 345), 5, 0.3, 2.2, 71, 2.4), rx: 2.8, rz: 1.8, gap: 0.65, v: 0.7, count: few(7), size: [1, 1, 1, 1, 1, 1, 0.6] })
-    this.band('seal', this.home(dirOf(119, 328), 5, 0.3, 2, 73, 1.6), few(4), 1.8); this.band('snowfox', this.home(S, 6, 0.3, 2.6, 79, 1.6), few(2), 1.2); this.band('seal', this.home(dirOf(108, 356), 4, 0.3, 2, 83), few(3), 1.4)
+    this.lines.push({ herd: 'penguin', kind: 'penguin', home: this.home(dirOf(114, 345), 5, 0.3, 2.2, 71), rx: 2.8, rz: 1.8, gap: 0.65, v: 0.7, count: few(7), size: [1, 1, 1, 1, 1, 1, 0.6] })
+    this.band('seal', this.home(dirOf(119, 328), 5, 0.3, 2, 73), 4, 1.8); this.band('snowfox', this.home(S, 6, 0.3, 2.6, 79), 2, 1.2); this.band('seal', this.home(dirOf(108, 356), 4, 0.3, 2, 83), 3, 1.4)
     // ---- desert
     const D = LAND.desert.n
-    this.lines.push({ herd: 'camel', kind: 'camel', home: this.home(dirOf(116, 112), 5, 0.5, 2.6, 89, 3), rx: 4.5, rz: 2.6, gap: 1.7, v: 0.75, count: few(5), size: [1, 1.08, 0.95, 1, 0.6] })
-    for (const seed of [91, 93]) this.band('lizard', this.home(D, 7, 0.5, 2.6, seed), few(3), 1.6, { size: 1.5 })
-    this.band('fennec', this.home(dirOf(125, 104), 5, 0.5, 2.6, 97), few(3), 1.4)
+    this.lines.push({ herd: 'camel', kind: 'camel', home: this.home(dirOf(116, 112), 5, 0.5, 2.6, 89), rx: 4.5, rz: 2.6, gap: 1.7, v: 0.75, count: few(5), size: [1, 1.08, 0.95, 1, 0.6] })
+    for (const seed of [91, 93]) this.band('lizard', this.home(D, 7, 0.5, 2.6, seed), 3, 1.6, { size: 1.5 })
+    this.band('fennec', this.home(dirOf(125, 104), 5, 0.5, 2.6, 97), 3, 1.4)
     // ---- jungle
-    const J = LAND.jungle.n, camp = this.home(J, 5, 0.4, 3, 101, 2)
+    const J = LAND.jungle.n, camp = this.home(J, 5, 0.4, 3, 101)
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, x = Math.cos(a) * 2.2, z = Math.sin(a) * 2.2, p = this.prop('perch', camp, x, z, i, 1); this.perches.push({ n: p.n, h: p.h + 1.16, home: camp, x, z }) }
     for (let i = 0; i < few(3); i++) this.beast('monkey', camp, 0, 0, { state: i * 2, size: 1.4 })
     for (let i = 0; i < few(3); i++) this.beast('parrot', camp, 0, 0, { state: i * 2 + 1, size: 1.45 })
-    this.band('frog', this.home(J, 7, 0.3, 2.6, 103), few(4), 1.5, { size: 1.15 })
-    this.beast('tiger', this.home(J, 8, 0.4, 2.6, 107, 2.2), 0, 0, { size: 1.1 })
+    this.band('frog', this.home(J, 7, 0.3, 2.6, 103), 4, 1.5, { size: 1.15 })
+    this.beast('tiger', this.home(J, 8, 0.4, 2.6, 107), 0, 0, { size: 1.1 })
     // ---- swamp
     const W_ = LAND.swamp.n
-    for (const seed of [109, 113]) { const h = this.home(W_, 5, 0.06, 1, seed, 0.8, 1); this.band('frog', h, few(4), 1.4, { size: 1.15 }) }
-    for (const seed of [127, 131]) this.flits.push({ herd: 'dragonfly', home: this.home(W_, 5, -0.4, 0.6, seed, 0.6, 1), count: few(4), r: 2, lift: 0.6, when: 'day', reach: 4, seed })
-    for (const seed of [137, 139]) this.crocs.push(this.home(W_, 5, -0.8, -0.12, seed, 1, 1))
+    for (const seed of [109, 113]) { const h = this.home(W_, 5, 0.06, 1, seed, 1); this.band('frog', h, 4, 1.4, { size: 1.15 }) }
+    for (const seed of [127, 131]) this.flits.push({ herd: 'dragonfly', home: this.home(W_, 5, -0.4, 0.6, seed, 1), count: few(4), r: 2, lift: 0.6, when: 'day', reach: 4, seed })
+    for (const seed of [137, 139]) this.crocs.push(this.home(W_, 5, -0.8, -0.12, seed, 1))
     // ---- sea: fish in the shallows, turtles and crabs on the island's sand
-    const sea = (c: THREE.Vector3, spread: number, lo: number, hi: number, seed: number) => this.home(c, spread, lo, hi, seed, 0.6, 1)
+    const sea = (c: THREE.Vector3, spread: number, lo: number, hi: number, seed: number) => this.home(c, spread, lo, hi, seed, 1)
     this.swim = { fish: [sea(ISLE, 8, -1.4, -0.4, 149), sea(ISLE, 8, -1.4, -0.4, 151), sea(LAND.sea.n, 8, -2.6, -0.4, 157), sea(dirOf(95, 222), 5, -2, -0.3, 159)], dolphin: sea(dirOf(105, 226), 5, -3, -1.1, 163), whale: sea(LAND.sea.n, 8, -3.5, -1.5, 167) }
-    for (const seed of [173, 179]) { const h = sea(ISLE, 4, 0.12, 1.4, seed); this.band('crab', h, few(3), 1.2, { size: 1.2 }); this.band('turtle', h, few(2), 1.6, { size: 1.15 }) }
+    for (const seed of [173, 179]) { const h = sea(ISLE, 4, 0.12, 1.4, seed); this.band('crab', h, 3, 1.2, { size: 1.2 }); this.band('turtle', h, 2, 1.6, { size: 1.15 }) }
     // ---- lava
-    for (const [a, seed] of [[0.6, 181], [3.4, 191]]) this.band('salamander', this.home(LAND.lava.n.clone().addScaledVector(anyTangent(LAND.lava.n, a), 0.2).normalize(), 2.5, 0.6, 5, seed, 1), few(4), 1.5, { size: 1.5 })
-    this.stars = [[15, 285], [25, 165], [30, 10], [38, 300], [20, 100]].map(([th, az], i) => M(th, az, 201 + i, 2))
-    this.egg = this.home(dirOf(12, 60), 0.6, 0.35, 2.4, 199, 0.5, 0.8)
+    for (const [a, seed] of [[0.6, 181], [3.4, 191]]) this.band('salamander', this.home(LAND.lava.n.clone().addScaledVector(anyTangent(LAND.lava.n, a), 0.2).normalize(), 2.5, 0.6, 5, seed), 4, 1.5, { size: 1.5 })
+    { const h = this.home(LAND.lava.n.clone().addScaledVector(anyTangent(LAND.lava.n, 2), 0.22).normalize(), 3, 0.6, 5, 193), mums = this.band('dragonling', h, 3, 1.8, { size: 1.3 }); this.beast('dragonling', h, 0.3, 0.6, { parent: mums[0], size: 1.3 }); this.prop('eggs', h, -1.6, 1.4, 0, 1.6); this.prop('nest', h, 1.7, -1.5, 0, 1.4) }
+    this.stars = [[15, 285], [25, 165], [30, 10], [38, 300], [20, 100]].map(([th, az], i) => M(th, az, 201 + i))
+    this.egg = this.home(dirOf(12, 60), 0.6, 0.35, 2.4, 199, 0.8)
   }
 
   // ---- drawing helpers
@@ -192,13 +196,13 @@ export class Life extends THREE.Group {
   }
   private drop(n: THREE.Vector3, r: number, size: number) { this.vz.copy(this.eye).addScaledVector(n, -this.eye.dot(n)).normalize(); this.herds.drop.put(this.pose(n, r, Math.max(0.2, size))) }
   /** remember the closest kind we have not met yet */
-  private notice(kind: string, n: THREE.Vector3, me: Me, reach: number) { if (this.seen.has(kind)) return; const d = n.distanceTo(me.n) * R; if (d < reach && d / reach < this.stamp.d) { this.stamp.d = d / reach; this.stamp.kind = kind } }
+  private notice(kind: string, n: THREE.Vector3, me: Me, reach: number) { if (this.seen.has(kind) || me.y > 3) return; const d = n.distanceTo(me.n) * R; if (d < reach && d / reach < this.stamp.d) { this.stamp.d = d / reach; this.stamp.kind = kind } }
   private say(kind: string, text?: string) { const k = KINDS.find((x) => x.id === kind)!; this.queue.push({ kind, text: T(text ?? k.does), fact: text ? undefined : T(k.fact) }) }
 
   // ---- every frame
   tick(dt: number, me: Me, eye: THREE.Vector3, sky: Sky): LifeEvent | null {
     const t = sky.t, night = sky.now.night, season = sky.now.season, young = brood(season); this.frame++; this.cool -= dt
-    const len = eye.length(); this.eye.copy(eye).divideScalar(len); this.edge = Math.cos(Math.min(1.2, Math.acos(Math.min(1, R / len)) + Math.acos(R / (R + 2.5))))
+    const len = eye.length(); this.eye.copy(eye).divideScalar(len); this.edge = Math.cos(Math.min(0.68, Math.acos(Math.min(1, R / len)) + Math.acos(R / (R + 2.5))))
     const moved = this.frame > 1 ? this.last.distanceTo(me.n) * R : 0; this.last.copy(me.n); this.speed += ((moved > 3 ? 0 : moved / Math.max(dt, 1e-3)) - this.speed) * Math.min(1, dt * 8); this.stillFor = this.speed < 0.4 && me.y < 0.4 ? this.stillFor + dt : 0
     this.shades = 0; this.stamp.d = 99; this.stamp.kind = ''
     if (len < R * 1.6) {
@@ -208,7 +212,7 @@ export class Life extends THREE.Group {
       for (const l of this.lines) this.line(l, t, night, me)
       for (const f of this.flits) this.flit(f, t, night, season, me)
       this.birds(dt, t, night, season, young.baby, me)
-      this.sea(t, me); this.croc(t, me); this.star(dt, t, sky, me); this.petting(dt, me)
+      this.sea(t, me); this.croc(t, me); this.star(dt, t, sky, me); this.dragon(t, me); this.petting(dt, me)
     }
     for (const k in this.herds) this.herds[k].flush()
     this.shade.count = this.shades; this.shade.visible = this.shades > 0; this.shade.instanceMatrix.needsUpdate = true
@@ -223,7 +227,7 @@ export class Life extends THREE.Group {
     for (const f of this.beasts) {
       if (f.kind !== 'fox') continue; f.state = 0; if (night > 0.6 || f.home.n.dot(this.eye) < this.edge) continue
       const cycle = Math.floor(t / 16); if (t % 16 > 8) continue
-      const prey = this.beasts.filter(this.isPrey(f)), r = prey[cycle % prey.length]; if (!r?.burrow || f.home.n.distanceTo(me.n) * R < 2) continue
+      const prey = this.beasts.filter(this.isPrey(f)), r = prey[(cycle % 3) % prey.length]; if (!r?.burrow || f.home.n.distanceTo(me.n) * R < 2) continue
       const fox = { x: f.x, z: f.z }, rab = { x: r.x, z: r.z }; chaseStep(fox, rab, r.burrow, dt); f.x = fox.x; f.z = fox.z; r.x = rab.x; r.z = rab.z; f.state = 1; r.state = 1
     }
   }
@@ -254,6 +258,8 @@ export class Life extends THREE.Group {
     home.at(b.x, b.z, this.a)
     for (const ob of home.obstacles) { const d = ob.n.distanceTo(this.a) * R, m = ob.r + 0.25 * size; if (d < m && d > 1e-3) { const k = (m - d) / d; b.x += (b.x - home.x(ob.n)) * k; b.z += (b.z - home.z(ob.n)) * k } }
     if (dist < 0.9 && dist > 1e-3 && !b.burrow) { const k = (0.9 - dist) / dist; b.x += (b.x - px) * k; b.z += (b.z - pz) * k }
+    // nor through each other, when they all crowd round to see you
+    if (!chased && !b.burrow) for (const q of home.mates) { if (q === b || q.seen < this.frame - 1 || !q.parent !== !b.parent) continue; const dx = b.x - q.x, dz = b.z - q.z, d = Math.hypot(dx, dz), m = o.shade * (b.size + q.size) * 0.9; if (d < m && d > 1e-3) { const k = ((m - d) / d) * 0.5; b.x += dx * k; b.z += dz * k } }
     home.at(b.x, b.z, b.n)
     if (Math.abs(b.x - b.hx) + Math.abs(b.z - b.hz) > 0.06 || fresh) { b.hx = b.x; b.hz = b.z; const h = this.planet.ground(b.n) - R; if (h < -0.1 && !fresh) { b.x = b.ox; b.z = b.oz } b.h = Math.max(-0.06, h) }
     // face the way it runs or walks; standing still, look at whoever came
@@ -278,6 +284,15 @@ export class Life extends THREE.Group {
     if (b.kind === 'chicken' && (b.vy || md === 'flee')) flap = 0.6 + Math.sin(t * 24) * 0.7
     if (b.kind === 'owl') { flap = b.vy ? Math.sin(t * 22) : 0; head = rest ? 0.25 : 0 }
     if (b.kind === 'frog') { const c = Math.sin(t * 2.2 + b.seed * 3); if (!rest && c > 0.93 && dist < 9) { head = -0.25; if (b.state !== 3) { b.state = 3; sound.note(170 + (b.i % 5) * 35, 0, 0.035, 0.16, 'triangle') } } else if (b.state === 3) b.state = 0 }
+    if (b.kind === 'dragonling') {
+      flap = rest ? -0.5 : b.vy || md === 'come' ? Math.sin(t * 16) * 0.8 : Math.sin(t * 3 + b.seed) * 0.3
+      // a little puff of warm sparks now and then; they burn nothing
+      const u = (t * 0.22 + hash(b.seed)) % 1
+      if (!rest && u < 0.22) {
+        const k = u / 0.22, fx = Math.sin(b.face), fz = Math.cos(b.face)
+        for (let j = 0; j < 4; j++) { const d = (0.45 + k * 0.5 + j * 0.06) * size; home.at(b.x + fx * d, b.z + fz * d, this.a); this.heading(home, b.face, this.a); this.herds.ember.put(this.pose(this.a, b.h + b.y + (0.5 + k * 0.4 + Math.sin(j * 2.1) * 0.08) * size, (1 - k) * (1 + j * 0.15))) }
+      }
+    }
     if (b.kind === 'tiger') {
       const rushed = dist < 4.5 && this.speed > 2.6, calm = dist < 4 && this.stillFor > 1.2
       if (rushed && b.state !== 2) { b.state = 2; sound.slide(130, 70, 0.7, 0.14, 'sawtooth'); this.say('tiger', EXTRA.growl) } else if (b.state === 2 && (dist > 6 || this.stillFor > 2)) b.state = 0
@@ -378,7 +393,7 @@ export class Life extends THREE.Group {
       const home = S.fish[k]; if (!this.near(home.n)) continue
       const px = home.x(me.n), pz = home.z(me.n), count = this.hi ? 12 : 6
       for (let i = 0; i < count; i++) {
-        const a = t * 0.55 + i * (TAU / count) * 0.8 + k, r = 1 + hash(i + k * 20) * 0.9; let x = Math.cos(a) * r, z = Math.sin(a) * r
+        const a = t * 0.55 + i * (TAU / 12) * 0.8 + k, r = 1 + hash(i + k * 20) * 0.9; let x = Math.cos(a) * r, z = Math.sin(a) * r
         const d = Math.hypot(x - px, z - pz); if (d < 2 && me.form !== 'heart') { const push = (2 - d) / (d || 1); x += (x - px) * push; z += (z - pz) * push }
         home.at(x, z, this.a); this.heading(home, Math.atan2(-Math.sin(a), Math.cos(a)), this.a)
         this.herds.fish.put(this.pose(this.a, -0.09 + Math.sin(t * 2 + i) * 0.04, 1.15), 0, 0, 0, 0, TINTS[(i + k * 2) % TINTS.length])
@@ -429,6 +444,23 @@ export class Life extends THREE.Group {
     home.at(0, 0, this.b); this.heading(home, 0, this.b); this.herds.beam.put(this.pose(this.a.copy(n), h + 1.5 + ((t * 0.5) % 0.5), 0.8))
     if (close && !this.starOn) { this.starOn = true; this.say('stardeer'); sound.win() }
   }
+
+  /** the legendary one: now and then it swims round the sky over the village, the same for everybody */
+  private dragon(t: number, me: Me) {
+    const now = skyDragon(t); if (!now.on) { this.dragonTold = false; return }
+    const parts = this.hi ? 16 : 11, turn = now.bearing < Math.PI ? 1 : -1
+    for (let i = parts; i >= 0; i--) {
+      // one wide, slow loop round the landing village, wobbling like a ribbon
+      const u = now.u - i * 0.36, phi = now.bearing + turn * (u / SKY_FOR) * Math.PI * 2, rho = SKY_LOOP + Math.sin(u * 1.1) * 0.02
+      const n = this.a.set(Math.sin(rho) * Math.cos(phi), Math.cos(rho), Math.sin(rho) * Math.sin(phi)); if (!this.near(n, 60)) continue
+      const ahead = this.b.set(-Math.sin(phi), 0, Math.cos(phi)).multiplyScalar(turn); this.vz.copy(ahead).addScaledVector(n, -ahead.dot(n)).normalize()
+      const y = Math.max(4.6, this.planet.ground(n) - R + 2.6) + Math.sin(u * 1.3) * 0.4, fade = Math.min(1, now.u / 4, (SKY_FOR - now.u) / 4)
+      const herd = i === 0 ? 'dragonhead' : 'dragontail', size = (i === 0 ? 1.5 : 1.35 * (1 - (i / parts) * 0.6)) * fade
+      this.herds[herd].put(this.pose(n, y, size), t * 5 - i, 0.5, 0, Math.sin(t * 4 - i * 0.5) * 0.45)
+      if (i === 0 && !this.dragonTold && n.distanceTo(me.n) * R < 18 && me.y < 3) { this.dragonTold = true; this.say('skydragon'); sound.win() }
+    }
+  }
+  private dragonTold = false
 
   /** the egg by the landing ring, and the little one that comes out of it */
   private petting(dt: number, me: Me) {

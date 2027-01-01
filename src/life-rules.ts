@@ -31,6 +31,8 @@ export const KINDS: Kind[] = [
   K('turtle', 'sea', 'Turtle', 'Turtles: slow on the sand, quick in the water.', 'For many sea turtles, warm or cool sand decides if a baby is a girl or a boy.'),
   K('crab', 'sea', 'Crab', 'Crabs: they scuttle sideways on the beach.', 'A crab that loses a leg can grow a new one.'),
   K('salamander', 'lava', 'Fire salamander', 'Fire salamanders: their spots glow by the lava.', 'Some salamanders can grow back a lost leg.'),
+  K('dragonling', 'lava', 'Baby dragon', 'Baby dragons: they puff warm sparks by the lava.', 'The Komodo dragon is the biggest lizard alive today.'),
+  K('skydragon', 'meadow', 'Sky Dragon', 'Look up! The Sky Dragon is passing. It comes only now and then.', 'In old Chinese stories, dragons bring the rain.'),
   K('stardeer', 'meadow', 'Star deer', 'You found the Star Deer! Few ever see it.', 'A reindeer’s eyes turn from gold in summer to blue in winter.'),
   K('pet', 'meadow', 'Puffling', 'The egg hatched! Your Puffling will follow you.', 'Some baby birds follow the first moving thing they see.'),
 ]
@@ -51,6 +53,10 @@ export const birdsAway = (s: Season) => s === 'winter'
 /** the star deer comes out for a short part of the night, in one of `spots` places that changes every day */
 export const STAR_FROM = 0.76, STAR_TO = 0.9
 export const starDeer = (d: number, day: number, spots: number) => ({ on: d >= STAR_FROM && d < STAR_TO, spot: Math.floor(hash(day) * spots) % spots })
+
+/** the Sky Dragon circles the village for a minute, once every seven; each visit starts somewhere new. SKY_LOOP is the circle's angle from the landing ring */
+export const SKY_EVERY = 420, SKY_FOR = 60, SKY_LOOP = 0.36
+export const skyDragon = (t: number) => { const k = Math.floor(t / SKY_EVERY), u = t - k * SKY_EVERY; return { on: u < SKY_FOR, u, bearing: hash(k) * 6.283 } }
 
 // ---- wandering: the same path for everybody, because it only depends on the clock
 export interface Way { x: number; z: number; moving: boolean }
