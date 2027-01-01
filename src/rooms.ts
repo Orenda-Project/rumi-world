@@ -7,4 +7,5 @@ export const ROOMS: Record<string, () => Promise<RoomClass>> = {
   mistake: () => import('./detective.ts').then((m) => m.Detective),
   exact: () => import('./workshop.ts').then((m) => m.Workshop),
   level: () => import('./level.ts').then((m) => m.Level),
+  teach: () => import('./teach.ts').then((m) => m.Teach),
 }

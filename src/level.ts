@@ -74,7 +74,7 @@ export class Level extends Room {
     this.tents.forEach((t, i) => { if (W) t.position.set((i - 1.5) * 2.95, 0, i === 1 || i === 2 ? -3.5 : -2.9); else t.position.set(i % 2 ? 1.42 : -1.42, 0, i < 2 ? -5.2 : -1.6); this.up[i] = !W && i < 2 ? 1.1 : 0; t.position.y = this.up[i]; t.scale.setScalar(W ? 1 : 0.94); this.pools[i].position.set(t.position.x, this.up[i] + 0.04, t.position.z + 0.5) }); this.terrace.visible = !W
     this.spot.set(W ? 0.55 : 0.35, 0, W ? 1.5 : 1.7); this.easel.position.set(W ? -0.75 : -0.7, 0, W ? 1.2 : 1.35); this.easel.rotation.y = 0.28; this.rumi.position.set(W ? -1.95 : -1.85, 0, W ? 1.6 : 1.9)
     this.queue = (W ? [[2.0, 1.5], [3.1, 1.35], [4.15, 1.15], [5.1, 0.9]] : [[1.75, 1.4], [2.25, 0.35], [1.2, 0.15], [2.4, -0.55]]).map(([x, z]) => V(x, 0, z)); if (this.moves.length === 0) this.place()
-    const X = W ? [-5.8, 5.8] : [-2.7, 2.7], pts = [[X[0], 0, -2.9], [X[1], 0, -2.9], [X[0] * 0.75, W ? 2.7 : 3.9, W ? -3.5 : -5.2], [X[1] * 0.75, W ? 2.7 : 3.9, W ? -3.5 : -5.2], [W ? -2.5 : -2.4, 0, 2.3], [W ? 2.8 : 2.4, 0, 2.3]]
+    const X = W ? [-6.25, 6.25] : [-2.7, 2.7], pts = [...(W ? [[5.5, 0.9, 1]] : []), [X[0], 0, -2.9], [X[1], 0, -2.9], [X[0] * 0.75, W ? 2.7 : 3.9, W ? -3.5 : -5.2], [X[1] * 0.75, W ? 2.7 : 3.9, W ? -3.5 : -5.2], [W ? -2.5 : -2.4, 0, 2.3], [W ? 2.8 : 2.4, 0, 2.3]]
     const side = W ? Math.min(320 * Z, w * 0.36) + 16 : 0, t = W ? (low ? 66 : 140) * Z : (h < 700 ? 196 : 226) * Z, b = W ? h - (low ? 74 : 150) * Z : h - (h < 700 ? 176 : 200) * Z
     this.fit(pts, { l: 6, r: w - side - 6, t, b }, V(0, W ? 6.6 : 11, 14), w, h)
   }
