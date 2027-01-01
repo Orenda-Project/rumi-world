@@ -1,6 +1,6 @@
 export default {
   'Little Rumi': 'ننھا رومی', 'Ideas': 'تصور', 'Teach: {thing}': 'سکھائیں: {thing}', 'Pick 3 cards. Each one IS {thing}.': '\u200f3 کارڈ چنیں۔ ہر ایک {thing} ہو۔', 'Pick 1 card that is NOT {thing}.': '\u200f1 کارڈ چنیں جو {thing} نہ ہو۔',
-  'Teach Little Rumi': 'ننھے رومی کو سکھائیں', 'Start again': 'دوبارہ چنیں', 'So it is {thing} if:': 'تو {thing} وہ ہے جب:', 'it can be anything at all': 'کچھ بھی ہو سکتا ہے', 'Show new cards': 'نئے کارڈ دکھائیں',
+  'Teach Little Rumi': 'ننھے رومی کو سکھائیں', 'Start again': 'دوبارہ چنیں', 'So it is {thing} if:': 'تو {thing} وہ ہے جب:\u200f', 'it can be anything at all': 'کچھ بھی ہو سکتا ہے', 'Show new cards': 'نئے کارڈ دکھائیں',
   'Yes': 'ہاں', 'No': 'نہیں', 'Right': 'صحیح', 'Wrong': 'غلط', 'Tap a marked card to see why.': 'وجہ جاننے کے لیے غلط والے کارڈ پر ٹیپ کریں۔', 'Change one card': 'ایک کارڈ بدلیں', 'Tap the card you want to change.': 'جس کارڈ کو بدلنا ہے اس پر ٹیپ کریں۔', 'Now pick the new card.': 'اب نیا کارڈ چنیں۔', 'Test again': 'دوبارہ آزمائیں',
   'Next idea': 'اگلا تصور', 'See how it went': 'نتیجہ دیکھیں', 'NOT': 'نہیں', 'All 6 right.': 'سارے 6 صحیح۔',
   'This is Little Rumi. It knows nothing yet. It learns only from the cards you show.': 'یہ ننھا رومی ہے۔ اسے ابھی کچھ نہیں آتا۔ یہ صرف آپ کے دکھائے کارڈوں سے سیکھتا ہے۔',
