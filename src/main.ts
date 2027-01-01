@@ -8,7 +8,7 @@ import type { Classroom } from './classroom.ts'
 import { Crew, FORM_IDS, SERVER } from './crew.ts'
 import { makeEnv } from './env.ts'
 import { Goo } from './goo.ts'
-import { Folk, FOLK, hat } from './folk.ts'
+import { Folk, FOLK, HATS, hat } from './folk.ts'
 import { T } from './i18n.ts'
 import { Lands } from './lands.ts'
 import { openMap } from './map.ts'
@@ -17,7 +17,7 @@ import { paint } from './paint.ts'
 import { R, SITES, ang, dirOf, landAt, siteOf } from './ground.ts'
 import { Sky, type Season, type Weather } from './sky.ts'
 import { EARN } from './rounds.ts'
-import { MARKS, PLACES, ROADS, type Place } from './places.ts'
+import { CAVE, MARKS, PLACES, ROADS, type Place } from './places.ts'
 import { Planet, stand } from './planet.ts'
 import { Left, type Room } from './room.ts'
 import { ROOMS } from './rooms.ts'
@@ -31,8 +31,8 @@ interface Save { name: string; color: string; lit: Record<string, number>; plays
 const save: Save = { name: '', color: COLORS[0][0], lit: {}, plays: {}, glints: 0, hats: [], hat: '', found: ['home'] }, OPEN = PLACES.filter((p) => p.open)
 try {
   const s = JSON.parse(localStorage.getItem('rumi-world') ?? '{}'), n = (v: unknown, max: number) => Math.min(max, Math.max(0, Number(v) | 0)); if (typeof s.name === 'string') save.name = s.name.slice(0, 12); if (COLORS.some(([c]) => c === s.color)) save.color = s.color
-  for (const p of OPEN) { save.lit[p.id] = n(s.lit?.[p.id], 4); save.plays[p.id] = n(s.plays?.[p.id], 999) } if (typeof s.lanterns === 'number') { save.lit.quiet = n(s.lanterns, 4); save.plays.quiet = n(s.plays, 999) } save.glints = n(s.glints, 4095); if (Array.isArray(s.hats)) save.hats = FOLK.filter((p) => p.errand && s.hats.includes(p.id)).map((p) => p.id); if (save.hats.includes(s.hat)) save.hat = s.hat; if (Array.isArray(s.found)) save.found = MARKS.filter((m) => m.id === 'home' || s.found.includes(m.id)).map((m) => m.id) // the first version kept one building only
-} catch { for (const p of OPEN) { save.lit[p.id] ??= 0; save.plays[p.id] ??= 0 } /* first visit or storage blocked */ }
+  for (const p of [...OPEN, CAVE]) { save.lit[p.id] = n(s.lit?.[p.id], 4); save.plays[p.id] = n(s.plays?.[p.id], 999) } if (typeof s.lanterns === 'number') { save.lit.quiet = n(s.lanterns, 4); save.plays.quiet = n(s.plays, 999) } save.glints = n(s.glints, 4095); if (Array.isArray(s.hats)) save.hats = Object.keys(HATS).filter((id) => s.hats.includes(id)); if (save.hats.includes(s.hat)) save.hat = s.hat; if (Array.isArray(s.found)) save.found = MARKS.filter((m) => m.id === 'home' || s.found.includes(m.id)).map((m) => m.id) // the first version kept one building only
+} catch { for (const p of [...OPEN, CAVE]) { save.lit[p.id] ??= 0; save.plays[p.id] ??= 0 } /* first visit or storage blocked */ }
 const has = (id: string) => save.lit[id] >= EARN, todo = () => OPEN.find((p) => !has(p.id)), glintCount = () => save.glints.toString(2).replaceAll('0', '').length
 const keep = () => { try { localStorage.setItem('rumi-world', JSON.stringify(save)) } catch { /* private mode */ } }
 
@@ -59,7 +59,7 @@ const goo = new Goo(); scene.add(goo)
 const crew = new Crew(planet, COLORS.map(([c]) => c)); scene.add(crew)
 const P = { n: SITES[0].n.clone(), fwd: new THREE.Vector3(0, 0, -1), head: new THREE.Vector3(0, 0, -1), y: 14, r: R + 14, vy: 0, sp: 0, ph: 0, air: true, still: 2, hop: 0, wet: false, beat: 0, cam: 0, dist: 0, ride: null as Ride | null }
 const worn = new THREE.Mesh(undefined, paint({ lit: 0.15 })); worn.castShadow = true; worn.visible = false; me.mesh.add(worn)
-const wear = (id: string) => { save.hat = id; const p = FOLK.find((x) => x.id === id); worn.geometry.dispose(); worn.geometry = p ? hat(p.hat).geometry() : new THREE.BufferGeometry(); worn.userData.on = !!p }; wear(save.hat)
+const wear = (id: string) => { save.hat = id; const p = HATS[id]; worn.geometry.dispose(); worn.geometry = p ? hat(p).geometry() : new THREE.BufferGeometry(); worn.userData.on = !!p }; wear(save.hat)
 /** what the player can do right here: a door, a ring, a ride or a person */
 interface Near { key: string; card: Parameters<typeof ui.card>[0]; act: () => void }
 const spark = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff3c4', toneMapped: false })); const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,214,110,.9)'); r.addColorStop(1, 'rgba(255,190,60,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) })(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); halo.scale.setScalar(0.8); spark.add(halo); spark.visible = false; scene.add(spark)
@@ -111,7 +111,7 @@ function warm(s: THREE.Scene, c: THREE.PerspectiveCamera) { const was: [THREE.Ob
 const drawn: Record<string, string> = {}
 function map() {
   if (mode !== 'world' || busy) return; input.x = input.y = 0; stick = null; ui.stick(null); held.clear()
-  openMap(() => ({ me: P.n, head: P.head, goal: target(), found: save.found, lit: save.lit, rides: travel.rides, mates: [...crew.mates.values()].map((m) => m.n), season: sky.now.season, night: sky.now.night, hats: save.hats.map((id) => ({ id, on: id === save.hat, img: (drawn[id] ??= portrait(hat(FOLK.find((p) => p.id === id)!.hat).geometry())) })) }), jumpTo, (id) => { wear(id); keep() }, () => canvas.focus())
+  openMap(() => ({ me: P.n, head: P.head, goal: target(), found: save.found, lit: save.lit, rides: travel.rides, mates: [...crew.mates.values()].map((m) => m.n), season: sky.now.season, night: sky.now.night, hats: save.hats.map((id) => ({ id, on: id === save.hat, img: (drawn[id] ??= portrait(hat(HATS[id]).geometry())) })) }), jumpTo, (id) => { wear(id); keep() }, () => canvas.focus())
 }
 /** step through a ring: the screen closes, and opens somewhere else */
 async function jumpTo(id: string) {
@@ -119,21 +119,21 @@ async function jumpTo(id: string) {
   if (P.head.lengthSq() < 1e-6) P.head.copy(SITES[0].n).sub(to); P.head.addScaledVector(P.n, -P.head.dot(P.n)).normalize(); P.fwd.copy(P.head); P.r = planet.ground(P.n) + 3; P.vy = 0; P.air = true; P.sp = 0; follow(1, true); await new Promise((r) => setTimeout(r, 90)); busy = false; await ui.iris(false); sound.good()
 }
 async function enter(p: Place) {
-  if (mode !== 'world' || busy || !ROOMS[p.id]) return; mode = 'class'; inside = PLACES.indexOf(p); asShape = null; planet.seek = false; input.x = input.y = 0; stick = null; ui.stick(null); held.clear(); sound.morph(); const loading = ROOMS[p.id]().catch(() => null); await ui.iris(true); ui.clear()
+  if (mode !== 'world' || busy || !ROOMS[p.id]) return; mode = 'class'; inside = p === CAVE ? 11 : PLACES.indexOf(p); asShape = null; planet.seek = false; input.x = input.y = 0; stick = null; ui.stick(null); held.clear(); sound.morph(); const loading = ROOMS[p.id]().catch(() => null); await ui.iris(true); ui.clear()
   const Game = await loading; if (!Game) { inside = -1; world(); await ui.iris(false); ui.toast('That door is stuck. Check the internet and try again.', 5); return }
   const here = (room = new Game(env, save.color, hi)); here.resize(W.w, W.h); ui.leave(() => here.leave()); warm(here.scene, here.camera); await new Promise((r) => setTimeout(r, 120)); await ui.iris(false)
   const before = has(p.id)
   try { for (;;) { const r = await here.session(save.plays[p.id]), was = has(p.id); save.plays[p.id]++; if (r.lanterns > save.lit[p.id]) { save.lit[p.id] = r.lanterns; buzz(40) } keep(); ui.coach(null); ui.ask(null); if ((await r.show(!was && has(p.id), has(p.id))) === 'out') break } } catch (e) { if (!(e instanceof Left)) console.error(e) }
   await ui.iris(true); room = null; here.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()) })
-  const s = planet.spots.find((x) => x.place.id === p.id)!; P.n.copy(s.door); P.fwd.copy(P.n).sub(s.n).normalize(); P.head.copy(s.n).sub(P.n).normalize(); me.setForm('blob'); P.r = planet.ground(P.n); P.air = false; inside = -1; world(); await ui.iris(false)
-  if (!before && has(p.id)) { ui.toast(SHAPES.find((x) => x.id === p.id)!.tip, 6); me.kick(6); sound.win() }
+  const s = p === CAVE ? { n: siteOf('temple'), door: lands.caveDoor } : planet.spots.find((x) => x.place.id === p.id)!; if (p === CAVE && !before && has('temple')) { save.hats.push('temple'); wear('temple'); keep() } P.n.copy(s.door); P.fwd.copy(P.n).sub(s.n).normalize(); P.head.copy(s.n).sub(P.n).normalize(); me.setForm('blob'); P.r = planet.ground(P.n); P.air = false; inside = -1; world(); await ui.iris(false)
+  if (!before && has(p.id)) { const t = SHAPES.find((x) => x.id === p.id)?.tip; if (t) ui.toast(t, 6); me.kick(6); sound.win() }
 }
 // a shout travels over the grass as a ring
 const wave = { t: 9, n: new THREE.Vector3(), m: new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 64), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false })) }; scene.add(wave.m)
 
 // ---- input
 canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); if (mode === 'class') room?.down(e.clientX, e.clientY); else if (mode === 'world' && !stick) stick = { id: e.pointerId, x: e.clientX, y: e.clientY } })
-canvas.addEventListener('pointermove', (e) => { if (!stick || e.pointerId !== stick.id) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const l = Math.hypot(dx, dy), m = 42; if (l > m) { dx *= m / l; dy *= m / l } if (l < 7) { input.x = input.y = 0 } else { input.x = dx / m; input.y = -dy / m } ui.stick(stick.x, stick.y, dx, dy) })
+canvas.addEventListener('pointermove', (e) => { if (mode === 'class') { room?.move(e.clientX, e.clientY); return } if (!stick || e.pointerId !== stick.id) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const l = Math.hypot(dx, dy), m = 42; if (l > m) { dx *= m / l; dy *= m / l } if (l < 7) { input.x = input.y = 0 } else { input.x = dx / m; input.y = -dy / m } ui.stick(stick.x, stick.y, dx, dy) })
 const lift = (e: PointerEvent) => { if (mode === 'class') room?.release(); if (stick && e.pointerId === stick.id) { stick = null; input.x = input.y = 0; ui.stick(null) } }; canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift)
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('keydown', (e) => {
@@ -204,6 +204,7 @@ function findNear() {
   if (!P.ride && !busy) {
     if (low) for (const s of planet.spots) set(Math.min(s.n.distanceTo(P.n), s.door.distanceTo(P.n) + 0.05) * R, { key: s.place.id, card: { ...s.place, btn: s.place.open ? 'Go in' : undefined, note: 'Still being built' }, act: () => s.place.open && enter(s.place) })
     if (low) for (const g of lands.gates) { const d = ang(g.n, P.n); if (d < 9 && !save.found.includes(g.mark.id)) { save.found.push(g.mark.id); keep(); sound.good(); ui.toast(T('You found a new place: {name}', { name: g.mark.name }), 4) } if (d < 1.9) set(d, { key: 'ring' + g.mark.id, card: ringCard, act: map }) }
+    if (low) { const d = ang(lands.caveDoor, P.n); if (d < 9 && !save.found.includes('temple')) { save.found.push('temple'); keep(); sound.good(); ui.toast(T('You found a new place: {name}', { name: CAVE.name }), 4) } set(d + 1.5, { key: 'temple', card: { ...CAVE, btn: 'Go in' }, act: () => enter(CAVE) }) }
     for (const x of travel.rides) { const d = x.g.position.distanceTo(me.position); if (d < 4.6 && off !== x.id) set(d * 0.8, { key: x.id, card: { name: x.name, line: x.line, btn: 'Climb on' }, act: () => board(x) }) }
     const b = folk.near, e = b?.p.errand; if (b && e && !save.hats.includes(b.p.id) && folk.job !== b.p) set(0.1, { key: 'help' + b.p.id, card: { name: T('Help {name}?', { name: b.p.name }), line: e.goal, btn: 'I will help' }, act: () => { folk.take(b.p); near = null; ui.card(null); ui.goal(goal()); sound.good(); b.s.kick(6); b.joy = 2; words('Thank you! I will wait right here.') } })
   }
@@ -216,7 +217,7 @@ function chat() { const b = folk.near; if (!b) return; const done = save.hats.in
 let talking = ''; function people2(dt: number) {
   const ev = folk.tick(dt, Date.now() / 1000, sky.now.night, P.n, me.position), b = mode === 'world' && !busy && !P.ride ? folk.near : null
   if (ev === 'got') { sound.good(); buzz(30); goo.burst(me.position, '#ffe08a', 26, 3, 0.08); ui.goal(goal()) }
-  if (b && talking !== b.p.id) { talking = b.p.id; if (folk.job === b.p && folk.carrying) { const e = b.p.errand!; folk.drop(); save.hats.push(b.p.id); wear(b.p.id); keep(); sound.win(); b.joy = 4; b.s.kick(8); me.kick(8); if (asShape) shape(null); goo.burst(me.position, '#ffd36b', 40, 4, 0.09); words(e.thanks); ui.goal(goal()); ui.toast(T('{name} gave you a hat! {n} of {all} friends helped.', { name: b.p.name, n: save.hats.length, all: FOLK.filter((x) => x.errand).length }), 5) } else if (b.p.errand && !save.hats.includes(b.p.id) && folk.job !== b.p) words(b.p.errand.ask); else chat() }
+  if (b && talking !== b.p.id) { talking = b.p.id; if (folk.job === b.p && folk.carrying) { const e = b.p.errand!; folk.drop(); save.hats.push(b.p.id); wear(b.p.id); keep(); sound.win(); b.joy = 4; b.s.kick(8); me.kick(8); if (asShape) shape(null); goo.burst(me.position, '#ffd36b', 40, 4, 0.09); words(e.thanks); ui.goal(goal()); ui.toast(T('{name} gave you a hat! {n} of {all} friends helped.', { name: b.p.name, n: save.hats.filter((x) => x !== 'temple').length, all: FOLK.filter((x) => x.errand).length }), 5) } else if (b.p.errand && !save.hats.includes(b.p.id) && folk.job !== b.p) words(b.p.errand.ask); else chat() }
   if (!b && talking) { talking = ''; ui.say(null) }
   if (b) { folk.head(b, v1).project(camera); ui.sayAt((v1.x * 0.5 + 0.5) * W.w, (-v1.y * 0.5 + 0.5) * W.h) }
 }
@@ -259,8 +260,8 @@ function draw(s: THREE.Scene, c: THREE.PerspectiveCamera) { if (composer) { pass
 const at = q.get('at')?.match(/^(\d+),(\d+)$/), mark = MARKS.find((m) => m.id === q.get('at')); if (at) P.n.copy(dirOf(+at[1], +at[2])); else if (mark) P.n.copy(siteOf(mark.id)); if (at || mark) { P.head.set(0, 1, 0).addScaledVector(P.n, -P.n.y).negate().normalize(); if (q.get('face')) P.head.applyAxisAngle(P.n, (+q.get('face')! * Math.PI) / 180); P.fwd.copy(P.head) } // ?at=122,110 or ?at=harbour
 const start = planet.spots.find((x) => x.place.id === (q.get('play') ?? q.get('at'))); if (start) { P.n.copy(start.door); P.head.copy(start.n).sub(P.n).normalize(); P.fwd.copy(P.head) } // ?at=mistake lands beside that building, ?play=mistake opens the game itself
 resize(); planet.hide(save.glints); OPEN.forEach((p) => planet.setLanterns(p.id, save.lit[p.id])); ui.snd(); requestAnimationFrame((t) => { frame(t); setTimeout(() => ui.iris(false), 60) })
-ui.title(save.name, save.color, !!SERVER, (c) => { save.color = c; me.setColor(c) }).then((name) => { save.name = name; keep(); if (start?.place.open && q.get('play')) { P.r = planet.ground(P.n); P.air = false; camera.clearViewOffset(); planet.space.value = 0; Object.assign(scene.fog!, { near: 24, far: 86 }); follow(1, true); world(); enter(start.place); return } space(sEye); mode = 'land'; landT = 0; P.r = planet.ground(P.n) + 15; P.vy = 0; P.air = true; spark.position.copy(P.n).multiplyScalar(R + 2); sound.morph() })
+ui.title(save.name, save.color, !!SERVER, (c) => { save.color = c; me.setColor(c) }).then((name) => { save.name = name; keep(); if ((start?.place.open || q.get('play') === 'temple') && q.get('play')) { P.r = planet.ground(P.n); P.air = false; camera.clearViewOffset(); planet.space.value = 0; Object.assign(scene.fog!, { near: 24, far: 86 }); follow(1, true); world(); enter(start?.place ?? CAVE); return } space(sEye); mode = 'land'; landT = 0; P.r = planet.ground(P.n) + 15; P.vy = 0; P.air = true; spark.position.copy(P.n).multiplyScalar(R + 2); sound.morph() })
 // on this computer only: jump around for pictures and tests
-if (location.hostname === 'localhost') Object.assign(window, { dev: { THREE, composer, sun, travel, folk, save, shape, board, jumpTo, renderer, scene, planet, sky, lands, P, me, camera }, rumiGo: (where: string, face: number, o: Sky['fixed']) => { const a = where.match(/^(\d+),(\d+)$/), s = a ? null : planet.spots.find((x) => x.place.id === where); P.n.copy(a ? dirOf(+a[1], +a[2]) : s ? s.door : siteOf(where)); if (s) P.head.copy(s.n).sub(P.n); else P.head.set(0, 1, 0).addScaledVector(P.n, -P.n.y).negate(); P.head.normalize().applyAxisAngle(P.n, (face * Math.PI) / 180); P.fwd.copy(P.head); P.r = planet.ground(P.n); P.air = false; P.ride = null; P.vy = 0; P.still = 0; sky.fixed = o; follow(1, true) } })
+if (location.hostname === 'localhost') Object.assign(window, { dev: { get room() { return room }, THREE, composer, sun, travel, folk, save, shape, board, jumpTo, renderer, scene, planet, sky, lands, P, me, camera }, rumiGo: (where: string, face: number, o: Sky['fixed']) => { const a = where.match(/^(\d+),(\d+)$/), s = a ? null : planet.spots.find((x) => x.place.id === where); P.n.copy(a ? dirOf(+a[1], +a[2]) : s ? s.door : siteOf(where)); if (s) P.head.copy(s.n).sub(P.n); else P.head.set(0, 1, 0).addScaledVector(P.n, -P.n.y).negate(); P.head.normalize().applyAxisAngle(P.n, (face * Math.PI) / 180); P.fwd.copy(P.head); P.r = planet.ground(P.n); P.air = false; P.ride = null; P.vy = 0; P.still = 0; sky.fixed = o; follow(1, true) } })
 // read-only peek for automated play tests
 Object.assign(window, { rumiWorld: () => ({ mode, dpr, hi, n: P.n.toArray(), near: near?.key ?? null, form: asShape, y: P.y, r: P.r - R, air: P.air, wet: P.wet, ride: P.ride?.id ?? null, hats: save.hats, job: folk.job?.id ?? null, carrying: folk.carrying, folk: folk.near?.p.id ?? null, found: save.found, place: room?.constructor.name, phase: room?.phase, ...(room && inside === 0 ? { up: (room as Classroom).up, waited: (room as Classroom).waited, hands: (room as Classroom).pupils.map((p) => room!.px(p.home.x, p.home.y + 0.75, p.home.z)) } : {}), calls: renderer.info.render.calls, programs: renderer.info.programs?.length, tris: renderer.info.render.triangles, heading: P.head.toArray(), fwd: P.fwd.toArray(), mates: [...crew.mates.values()].map((m) => ({ n: m.n.toArray(), s: m.s, on: m.slime.visible })), spark: (todo() ? route(todo()!) : P.n).toArray(), lit: save.lit, glints: glintCount() }) })

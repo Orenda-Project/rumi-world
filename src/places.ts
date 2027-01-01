@@ -14,6 +14,7 @@ export const PLACES: Place[] = [
   { id: 'shape', name: 'Shape of an Idea', line: 'Become the model that opens the path.', form: 'cube', color: '#8fd0ff', area: 'Wild Side', th: 52, az: 268 },
   { id: 'glide', name: 'Read to Glide', line: 'Read aloud and fly.', form: 'wings', color: '#7fe0c0', area: 'Wild Side', th: 84, az: 282 },
 ]
+export const CAVE: Place = { id: 'temple', name: 'Crystal Cave', line: 'Doors that open only for a good question.', form: 'question', color: '#b98aff', area: 'Desert', th: 139, az: 124, open: true }
 /** other spots worth a walk. Each has flat ground, a gate to travel through, or both */
 export interface Mark { id: string; name: string; th: number; az: number; gate?: boolean }
 export const MARKS: Mark[] = [

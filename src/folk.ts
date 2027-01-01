@@ -30,6 +30,8 @@ export const FOLK: Person[] = [
   { id: 'chun', name: 'Chun', color: '#ffc0e0', hat: 'bow', pace: 3, round: ['home:5.4:6:3:hop', 'home:0.3:7:3:hop', 'home:1.2:5.4:4:hop'], night: 'sleep', face: 'joy', says: { any: ['You cannot catch me! Mun cannot catch me! Nobody can!', 'We are twins. I am the fast one.'] } },
   { id: 'mun', name: 'Mun', color: '#c0f0a0', hat: 'bow', pace: 2.9, round: ['home:5.2:6.4:3.4:hop', 'home:0.1:7.2:3.3:hop', 'home:1:5.8:4.4:hop'], night: 'sleep', face: 'joy', says: { any: ['I nearly caught Chun! Nearly is a kind of yes.', 'We are twins. I am the fast one. Chun lies.'] } },
 ]
+/** every hat there is, by the friend or place that gives it */
+export const HATS: Record<string, string> = { ...Object.fromEntries(FOLK.filter((p) => p.errand).map((p) => [p.id, p.hat])), temple: 'crown' }
 const top = 1.62 // where the blob's head ends
 export function hat(k: string): Kit {
   const a = new Kit(), cyl = (r0: number, r1: number, h: number, c: string, y: number, hi?: string) => a.add(new THREE.CylinderGeometry(r0, r1, h, 28), c, [0, y, 0], [0, 0, 0], 1, hi), ring = (r: number, w: number, c: string, y: number) => a.add(new THREE.TorusGeometry(r, w, 10, 30), c, [0, y, 0], [Math.PI / 2, 0, 0])
@@ -45,6 +47,7 @@ export function hat(k: string): Kit {
   else if (k === 'lamp') { a.add(new THREE.SphereGeometry(0.5, 20, 10, 0, 6.3, 0, 1.45), '#33469a', [0, top - 0.16, 0]).add(new THREE.CylinderGeometry(0.19, 0.19, 0.16, 18), '#fff3a8', [0, top + 0.02, 0.48], [1.3, 0, 0]) }
   else if (k === 'cloud') { for (const [x, y, r] of [[0, 0.62, 0.34], [0.32, 0.56, 0.25], [-0.33, 0.55, 0.27], [0.12, 0.8, 0.22]]) a.add(puff(r, 2, 0.15), '#dbe8ff', [x, top + y, 0], [0, 0, 0], 1, '#ffffff') }
   else if (k === 'goggles') { ring(0.56, 0.06, '#33469a', top - 0.18); for (const s of [-1, 1]) a.add(new THREE.TorusGeometry(0.19, 0.06, 10, 22), '#ffc64a', [s * 0.22, top - 0.08, 0.5], [-0.5, 0, 0]).add(new THREE.CircleGeometry(0.17, 20), '#bdf4ff', [s * 0.22, top - 0.07, 0.51], [-0.5, 0, 0]) }
+  else if (k === 'crown') { ring(0.47, 0.07, '#ffc64a', top - 0.04); for (let i = 0; i < 7; i++) { const t = i * 0.8976, h = i ? 0.42 : 0.66; a.add(new THREE.CylinderGeometry(0, 0.11, h * 0.5, 6), ['#9ff2ff', '#d2b6ff', '#ffb6e0'][i % 3], [Math.sin(t) * 0.46, top + h * 0.72, Math.cos(t) * 0.46], [0, 0, 0], 1, '#ffffff').add(new THREE.CylinderGeometry(0.11, 0.08, h * 0.5, 6), ['#4fd0e8', '#a97cf0', '#ff7fc8'][i % 3], [Math.sin(t) * 0.46, top + h * 0.24, Math.cos(t) * 0.46]) } }
   else if (k === 'bow') { for (const s of [-1, 1]) a.add(new THREE.ConeGeometry(0.2, 0.36, 14), '#ff5f86', [s * 0.2, top, 0.1], [0, 0, s * 1.57]); a.add(puff(0.1, 1, 0), '#ffd36b', [0, top, 0.12]) }
   return a
 }

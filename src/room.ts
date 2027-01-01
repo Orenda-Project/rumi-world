@@ -18,7 +18,7 @@ export abstract class Room {
   leave() { this.dead = true; this.waiters.splice(0).forEach((w) => w.rej(new Left())); this.exits.forEach((r) => r(new Left())); this.exits.clear() }
   protected next() { const w = this.waiters.find((x) => x.tap); if (!w) return false; this.waiters.splice(this.waiters.indexOf(w), 1); sound.tap(); w.res(); return true }
   protected run(dt: number) { for (const w of [...this.waiters]) if ((w.t -= dt) <= 0) { this.waiters.splice(this.waiters.indexOf(w), 1); w.res() } }
-  down(_x: number, _y: number) { this.next() } release() {} keyup(_e: KeyboardEvent) {}
+  down(_x: number, _y: number) { this.next() } move(_x: number, _y: number) {} release() {} keyup(_e: KeyboardEvent) {}
   keydown(e: KeyboardEvent) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) this.next() } }
   abstract resize(w: number, h: number): void
   abstract update(dt: number): void

@@ -5,5 +5,6 @@ export type RoomClass = new (env: THREE.Texture, color: string, hi: boolean) => 
 export const ROOMS: Record<string, () => Promise<RoomClass>> = {
   quiet: () => import('./classroom.ts').then((m) => m.Classroom),
   mistake: () => import('./detective.ts').then((m) => m.Detective),
+  temple: () => import('./cave.ts').then((m) => m.Cave),
   exact: () => import('./workshop.ts').then((m) => m.Workshop),
 }

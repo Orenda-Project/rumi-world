@@ -49,9 +49,9 @@ export const ui = {
     })
   },
   /** the jump button, the shape switches and the map button. The first three shapes are always there; won shapes wait behind the dots */
-  world(o: { jump: (on: boolean) => void; map: () => void; shapes: { form: FormName; label: string; first?: boolean; set: () => void }[] }) {
+  world(o: { jump: (on: boolean) => void; map?: () => void; shapes: { form: FormName; label: string; first?: boolean; set: () => void }[] }) {
     const j = el('jump', ICON.up, 'button'); j.className = 'round'; j.setAttribute('aria-label', T('Jump')); j.onpointerdown = (e) => { e.preventDefault(); j.setPointerCapture(e.pointerId); o.jump(true) }; j.onpointerup = j.onpointercancel = () => o.jump(false)
-    const m = el('mapb', ICON.map, 'button'); m.className = 'round'; m.setAttribute('aria-label', T('Map')); m.onclick = () => { sound.tap(); o.map() }
+    if (o.map) { const m = el('mapb', ICON.map, 'button'); m.className = 'round'; m.setAttribute('aria-label', T('Map')); m.onclick = () => { sound.tap(); o.map!() } }
     const row = el('shapes'), won = o.shapes.filter((x) => !x.first), tray = document.createElement('div'); tray.className = 'tray off'
     const make = (x: (typeof o.shapes)[number]) => { const s = document.createElement('button'); s.className = 'round'; s.dataset.form = x.form; s.innerHTML = `<img src="${thumbs[x.form]}" alt="">`; s.setAttribute('aria-label', T(x.label)); s.setAttribute('aria-pressed', 'false'); s.onclick = () => { s.blur(); tray.classList.add('off'); x.set() }; return s }
     o.shapes.filter((x) => x.first).forEach((x) => row.append(make(x))); if (won.length) { const b = document.createElement('button'); b.className = 'round'; b.innerHTML = ICON.more; b.setAttribute('aria-label', T('More shapes')); b.onclick = () => { sound.tap(); tray.classList.toggle('off') }; won.forEach((x) => tray.append(make(x))); row.append(b, tray) }
@@ -88,6 +88,8 @@ export const ui = {
   coach(t: string | null, more = false) { const c = $('coach') ?? el('coach'); c.setAttribute('role', 'status'); if (t === null) { c.className = 'off'; return } c.innerHTML = `<img src="${thumbs[this.form]}" alt=""><span>${E(t)}</span>${more ? `<span class="more">${E('Next')}</span>` : ''}`; c.className = '' },
   say(name: string | null, text = '') { if (name === null) { gone('say'); return } const s = $('say') ?? el('say'); s.innerHTML = `<small>${E(name)}</small>${E(text) || '&nbsp;'}` },
   sayAt(x: number, y: number) { const s = $('say'); if (!s) return; const z = zoom(); x /= z; y /= z; const w = s.offsetWidth / 2, cx = Math.min(innerWidth / z - w - 10, Math.max(w + 10, x)); s.style.left = cx + 'px'; s.style.top = Math.max(s.offsetHeight + 8, y) + 'px'; s.style.setProperty('--tail', Math.max(18, Math.min(w * 2 - 18, w + x - cx)) + 'px') },
+  /** a voice that comes back from the walls */
+  echo(t: string, i: number) { const e = document.createElement('div'); e.className = 'echo'; e.style.animationDelay = `${i * 0.32}s`; e.textContent = T(t); root.append(e); return e },
   hold(t: string | null) { if (t) el('hold', E(t)); else gone('hold') },
   choose(list: Move[]): Promise<Move> { return this.pick(list.map((k) => ({ k, label: MOVES[k].label, form: MOVES[k].form }))) },
   /** a row of buttons along the bottom; number keys work too */
