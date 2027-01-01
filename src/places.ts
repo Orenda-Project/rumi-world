@@ -8,7 +8,7 @@ export const PLACES: Place[] = [
   { id: 'mistake', name: 'Mistake Detective', line: 'Find the rule behind a wrong answer.', form: 'magnifier', color: '#ffd36b', area: 'Workshop Lane', th: 46, az: 92, open: true },
   { id: 'better', name: 'Better Than “Good”', line: 'Say something that changes the work.', form: 'pencil', color: '#ffb39a', area: 'Workshop Lane', th: 74, az: 76 },
   { id: 'forty', name: '40 Minutes', line: 'Plan a lesson, then watch it run.', form: 'clock', color: '#ff9fc0', area: 'Workshop Lane', th: 78, az: 108 },
-  { id: 'level', name: 'Right Level Camp', line: 'Check, group, teach, check again.', form: 'steps', color: '#ffd36b', area: 'Camp Field', th: 50, az: 182 },
+  { id: 'level', name: 'Right Level Camp', line: 'Check, group, teach, check again.', form: 'steps', color: '#ffd36b', area: 'Camp Field', th: 50, az: 182, open: true },
   { id: 'teach', name: 'Teach Rumi', line: 'Rumi does exactly what you explained.', form: 'bulb', color: '#7fe0c0', area: 'Camp Field', th: 80, az: 162 },
   { id: 'exact', name: 'Exactly What You Said', line: 'Every word counts. Every word.', form: 'megaphone', color: '#9fe070', area: 'Camp Field', th: 82, az: 200, open: true },
   { id: 'shape', name: 'Shape of an Idea', line: 'Become the model that opens the path.', form: 'cube', color: '#8fd0ff', area: 'Wild Side', th: 52, az: 268 },
