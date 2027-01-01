@@ -4,9 +4,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { buzz, sound } from './audio.ts'
-import { Classroom } from './classroom.ts'
+import type { Classroom } from './classroom.ts'
 import { Crew, FORM_IDS, SERVER } from './crew.ts'
-import { Detective } from './detective.ts'
 import { makeEnv } from './env.ts'
 import { Goo } from './goo.ts'
 import { R, SITES } from './ground.ts'
@@ -14,10 +13,10 @@ import { EARN } from './rounds.ts'
 import { PLACES, ROADS, type Place } from './places.ts'
 import { Planet, stand, type Spot } from './planet.ts'
 import { Left, type Room } from './room.ts'
+import { ROOMS } from './rooms.ts'
 import type { FormName } from './sdf.ts'
 import { Slime, time } from './slime.ts'
 import { COLORS, makeThumbs, ui } from './ui.ts'
-import { Workshop } from './workshop.ts'
 
 // ---- saved progress (this device only)
 interface Save { name: string; color: string; lit: Record<string, number>; plays: Record<string, number>; glints: number }
@@ -61,7 +60,15 @@ const jump = () => { if (mode === 'world' && !P.air) { P.vy = 6.6; P.air = true;
 const SHAPES: { id: string; form: FormName; key: string; label: string; tip: string }[] = [
   { id: 'quiet', form: 'hourglass', key: 'q', label: 'Hold to become an hourglass', tip: 'New shape: hourglass. Hold its button on the grass and wait.' },
   { id: 'mistake', form: 'magnifier', key: 'f', label: 'Hold to become a magnifier', tip: 'New shape: magnifier. Hold its button and walk: 12 glints are hidden on the planet.' },
-  { id: 'exact', form: 'megaphone', key: 'r', label: 'Hold to become a megaphone', tip: 'New shape: megaphone. Shout near the builders and see who jumps.' } ]
+  { id: 'exact', form: 'megaphone', key: 'r', label: 'Hold to become a megaphone', tip: 'New shape: megaphone. Shout near the builders and see who jumps.' },
+  { id: 'three', form: 'trio', key: '1', label: 'Hold to become three', tip: 'New shape: trio. Three of you can walk together.' },
+  { id: 'calm', form: 'heart', key: '2', label: 'Hold to become a heart', tip: 'New shape: heart. Stand near somebody and see them smile.' },
+  { id: 'better', form: 'pencil', key: '3', label: 'Hold to become a pencil', tip: 'New shape: pencil. Hold it and walk to draw on the planet.' },
+  { id: 'forty', form: 'clock', key: '4', label: 'Hold to become a clock', tip: 'New shape: clock. Hold it and the seasons run faster.' },
+  { id: 'level', form: 'steps', key: '5', label: 'Hold to become steps', tip: 'New shape: steps. Hold it to rise and look far.' },
+  { id: 'teach', form: 'bulb', key: '6', label: 'Hold to become a bulb', tip: 'New shape: bulb. It lights the dark places.' },
+  { id: 'shape', form: 'cube', key: '7', label: 'Hold to become a cube', tip: 'New shape: cube. Jump as a cube and the ground shakes.' },
+  { id: 'glide', form: 'wings', key: '8', label: 'Hold to open your wings', tip: 'New shape: wings. Jump, then hold them to glide.' } ]
 const shape = (f: FormName | null) => {
   if (mode !== 'world' || f === asShape) return; asShape = f; me.morph(f ?? 'blob', 0.42); sound.morph(); sound.pad(f === 'hourglass' ? 0.34 : 0.1); planet.seek = f === 'magnifier'; goo.burst(me.position.clone().addScaledVector(P.n, 0.6), save.color, 10, 2.4, 0.06)
   if (f === 'megaphone') { me.talk(0.9); [0, 1, 2].forEach((i) => sound.note(420 + i * 80, 0.25 + i * 0.1, 0.1, 0.22, 'triangle')); wave.t = 0; wave.n.copy(P.n); planet.shout(P.n) }
@@ -77,10 +84,10 @@ function world() {
 }
 /** draw everything once, hidden things too, while the door is shut: otherwise the first hand or bubble stalls the game */
 function warm(s: THREE.Scene, c: THREE.PerspectiveCamera) { const was: [THREE.Object3D, boolean, boolean][] = []; s.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false }); draw(s, c); was.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f }) }
-const ROOMS: Record<string, new (env: THREE.Texture, color: string, hi: boolean) => Room> = { quiet: Classroom, mistake: Detective, exact: Workshop }
 async function enter(p: Place) {
-  if (mode !== 'world' || !ROOMS[p.id]) return; mode = 'class'; inside = PLACES.indexOf(p); asShape = null; planet.seek = false; input.x = input.y = 0; stick = null; ui.stick(null); held.clear(); sound.morph(); await ui.iris(true); ui.clear()
-  const here = (room = new ROOMS[p.id](env, save.color, hi)); here.resize(W.w, W.h); ui.leave(() => here.leave()); warm(here.scene, here.camera); await new Promise((r) => setTimeout(r, 120)); await ui.iris(false)
+  if (mode !== 'world' || !ROOMS[p.id]) return; mode = 'class'; inside = PLACES.indexOf(p); asShape = null; planet.seek = false; input.x = input.y = 0; stick = null; ui.stick(null); held.clear(); sound.morph(); const loading = ROOMS[p.id]().catch(() => null); await ui.iris(true); ui.clear()
+  const Game = await loading; if (!Game) { inside = -1; world(); await ui.iris(false); ui.toast('That door is stuck. Check the internet and try again.', 5); return }
+  const here = (room = new Game(env, save.color, hi)); here.resize(W.w, W.h); ui.leave(() => here.leave()); warm(here.scene, here.camera); await new Promise((r) => setTimeout(r, 120)); await ui.iris(false)
   const before = has(p.id)
   try { for (;;) { const r = await here.session(save.plays[p.id]), was = has(p.id); save.plays[p.id]++; if (r.lanterns > save.lit[p.id]) { save.lit[p.id] = r.lanterns; buzz(40) } keep(); ui.coach(null); ui.ask(null); if ((await r.show(!was && has(p.id), has(p.id))) === 'out') break } } catch (e) { if (!(e instanceof Left)) console.error(e) }
   await ui.iris(true); room = null; here.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()) })
@@ -165,4 +172,4 @@ resize(); planet.hide(save.glints); OPEN.forEach((p) => planet.setLanterns(p.id,
 ui.title(save.name, save.color, !!SERVER, (c) => { save.color = c; me.setColor(c) }).then((name) => { save.name = name; keep(); if (start?.place.open && q.get('play')) { P.y = 0; P.air = false; camera.clearViewOffset(); planet.skyU.space.value = 0; Object.assign(scene.fog!, { near: 19, far: 58 }); follow(1, true); world(); enter(start.place); return } space(sEye); mode = 'land'; landT = 0; P.y = 15; P.vy = 0; P.air = true; spark.position.copy(P.n).multiplyScalar(R + 2); sound.morph() })
 if (import.meta.env.DEV) Object.assign(window, { dev: { scene, planet } })
 // read-only peek for automated play tests
-Object.assign(window, { rumiWorld: () => ({ mode, dpr, hi, n: P.n.toArray(), near: near?.place.id ?? null, place: room?.constructor.name, phase: room?.phase, ...(room instanceof Classroom ? { up: room.up, waited: room.waited, hands: room.pupils.map((p) => room!.px(p.home.x, p.home.y + 0.75, p.home.z)) } : {}), calls: renderer.info.render.calls, programs: renderer.info.programs?.length, tris: renderer.info.render.triangles, heading: P.head.toArray(), fwd: P.fwd.toArray(), mates: [...crew.mates.values()].map((m) => ({ n: m.n.toArray(), s: m.s, on: m.slime.visible })), spark: (todo() ? route(todo()!) : P.n).toArray(), lit: save.lit, glints: glintCount() }) })
+Object.assign(window, { rumiWorld: () => ({ mode, dpr, hi, n: P.n.toArray(), near: near?.place.id ?? null, place: room?.constructor.name, phase: room?.phase, ...(room && inside === 0 ? { up: (room as Classroom).up, waited: (room as Classroom).waited, hands: (room as Classroom).pupils.map((p) => room!.px(p.home.x, p.home.y + 0.75, p.home.z)) } : {}), calls: renderer.info.render.calls, programs: renderer.info.programs?.length, tris: renderer.info.render.triangles, heading: P.head.toArray(), fwd: P.fwd.toArray(), mates: [...crew.mates.values()].map((m) => ({ n: m.n.toArray(), s: m.s, on: m.slime.visible })), spark: (todo() ? route(todo()!) : P.n).toArray(), lit: save.lit, glints: glintCount() }) })

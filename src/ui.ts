@@ -9,9 +9,9 @@ import type { FormName } from './sdf.ts'
 import { Slime } from './slime.ts'
 
 const root = document.getElementById('ui')!, $ = (id: string) => document.getElementById(id)
-function el(id: string, html = '', tag = 'div') { let e = $(id); if (!e) { e = document.createElement(tag); e.id = id; root.append(e) } e.innerHTML = html; return e }
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
-const gone = (...ids: string[]) => ids.forEach((i) => $(i)?.remove())
+export function el(id: string, html = '', tag = 'div') { let e = $(id); if (!e) { e = document.createElement(tag); e.id = id; root.append(e) } e.innerHTML = html; return e }
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+export const gone = (...ids: string[]) => ids.forEach((i) => $(i)?.remove())
 const MARK = '<svg class="mark" viewBox="0 0 661 255" aria-hidden="true"><circle cx="66" cy="68" r="63"/><circle cx="595" cy="68" r="63"/><path d="M96 129Q330 363 565 129"/></svg>'
 const ICON = { on: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></svg>', off: '<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg>', up: '<svg viewBox="0 0 24 24"><path d="M12 19V6M6 11.500L12 5.500l6 6"/></svg>', people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.500-4 3-6 6.500-6s6 2 6.500 6M15.500 5.300a3.500 3.500 0 010 6.400M18 14c2 .8 3.200 2.700 3.500 5.500"/></svg>', out: '<svg viewBox="0 0 24 24"><path d="M10 5H5v14h5M10 12h10M16 8l4 4-4 4"/></svg>' }
 

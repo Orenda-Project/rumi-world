@@ -1,0 +1,3 @@
+#!/bin/bash
+# Run one browser test at a time per slot (2 slots): more than that overloads the laptop. usage: test/slot.sh python3 test/games.py ...
+while :; do for i in 1 2; do exec 9>"/tmp/rumi-slot-$i"; if flock -n 9; then "$@"; exit $?; fi; done; sleep 2; done

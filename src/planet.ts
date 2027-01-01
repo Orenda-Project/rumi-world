@@ -23,6 +23,14 @@ const LOOKS: Record<string, { wall: string; wallTop: string; roof: string; roofT
   quiet: { wall: '#fff3df', wallTop: '#ffffff', roof: '#ff6f61', roofTop: '#ff9a7d', trim: '#1f6f8b', tiles: ['#ff7a66', '#f9604f', '#ff8f76'], prof: [[2.34, 1.69], [1.85, 2.0], [1.2, 2.6], [0.5, 3.2]], rows: 9, sign: 0.42 },
   mistake: { wall: '#e6ecff', wallTop: '#ffffff', roof: '#4b5fc4', roofTop: '#8c9cf0', trim: '#33469a', tiles: ['#5a6fd6', '#4b5fc4', '#7387e6'], prof: [[2.3, 1.69], [1.5, 2.45], [0.95, 3.5], [0.42, 4.7]], rows: 12, sign: 0.58 },
   exact: { wall: '#e9fbf6', wallTop: '#ffffff', roof: '#22a08f', roofTop: '#7fe0c0', trim: '#14717a', tiles: ['#2fb39f', '#22a08f', '#57cbb5'], prof: [[2.34, 1.69], [2.16, 2.3], [1.55, 2.95], [0.6, 3.3]], rows: 9, sign: 0.66 },
+  three: { wall: '#f0fbe2', wallTop: '#ffffff', roof: '#4fae5a', roofTop: '#b6ec8a', trim: '#1f7a5b', tiles: ['#5fbf63', '#4fae5a', '#86d979'], prof: [[2.38, 1.69], [1.95, 2.1], [1.35, 2.55], [0.7, 2.85]], rows: 8, sign: 0.6 },
+  calm: { wall: '#ffeef4', wallTop: '#ffffff', roof: '#e8709a', roofTop: '#ffc2d6', trim: '#a83a72', tiles: ['#f07fa8', '#e8709a', '#ff9fc0'], prof: [[2.3, 1.69], [2.24, 2.4], [1.7, 3.15], [0.6, 3.6]], rows: 10, sign: 0.56 },
+  better: { wall: '#fff1ea', wallTop: '#ffffff', roof: '#f08a5d', roofTop: '#ffd0b5', trim: '#2c6fa6', tiles: ['#f79a70', '#f08a5d', '#ffb39a'], prof: [[2.34, 1.69], [1.3, 2.5], [0.8, 3.7], [0.3, 5.0]], rows: 13, sign: 0.52 },
+  forty: { wall: '#fdeefa', wallTop: '#ffffff', roof: '#8a5fd0', roofTop: '#d2b6ff', trim: '#5a3aa0', tiles: ['#9a72dc', '#8a5fd0', '#b9a6ff'], prof: [[2.34, 1.69], [1.6, 2.2], [1.2, 3.4], [0.9, 4.1]], rows: 11, sign: 0.66 },
+  level: { wall: '#fff8dc', wallTop: '#ffffff', roof: '#f2b632', roofTop: '#ffe9a0', trim: '#1f7f8f', tiles: ['#ffc64a', '#f2b632', '#ffd97a'], prof: [[2.44, 1.69], [1.7, 2.35], [1.0, 3.05], [0.34, 3.9]], rows: 11, sign: 0.58 },
+  teach: { wall: '#e6fbf4', wallTop: '#ffffff', roof: '#2aa58c', roofTop: '#a6f0d6', trim: '#0f6d6f', tiles: ['#39b89c', '#2aa58c', '#7fe0c0'], prof: [[2.32, 1.69], [2.3, 2.2], [1.9, 3.0], [0.9, 3.55]], rows: 10, sign: 0.6 },
+  shape: { wall: '#e8f4ff', wallTop: '#ffffff', roof: '#2f86d6', roofTop: '#a9dcff', trim: '#1b4f9c', tiles: ['#4a9be6', '#2f86d6', '#8fd0ff'], prof: [[2.34, 1.69], [1.9, 1.95], [1.5, 3.0], [1.1, 3.25]], rows: 9, sign: 0.62 },
+  glide: { wall: '#e9fdf9', wallTop: '#ffffff', roof: '#38b6c9', roofTop: '#c5f6ef', trim: '#14717a', tiles: ['#4cc6d6', '#38b6c9', '#8fe6e0'], prof: [[2.36, 1.69], [1.7, 2.3], [0.8, 3.1], [0.3, 4.3]], rows: 11, sign: 0.66 },
 }
 
 export class Planet extends THREE.Group {
