@@ -21,10 +21,10 @@ export function draw(g: CanvasRenderingContext2D, w: Work, s: Page): Rects {
   const oval = (x: number, y: number, rx: number, ry: number, color: string, fill = false, a = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); if (fill) { g.fillStyle = color; g.fill() } else { g.strokeStyle = color; g.lineWidth = 6; g.stroke() } }
   const box = (x: number, y: number, wd: number, h: number, r: number, fill: string) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, wd, h, r); g.fill() }
   /** words in reading order along one line; returns the space each one took */
-  const row = (items: { id: string; str: string; color?: string; min?: number; tilt?: number }[], y: number, size: number) => {
-    font(size); const width = () => items.reduce((a, i) => a + Math.max(i.min ?? 0, g.measureText(i.str).width) + 22, -22); while (width() > 660 && size > 26) font((size -= 2))
+  const row = (items: { id: string; str: string; color?: string; min?: number; tilt?: number }[], y: number, size: number, gap = 22) => {
+    font(size); const width = () => items.reduce((a, i) => a + Math.max(i.min ?? 0, g.measureText(i.str).width) + gap, -gap); while (width() > 660 && size > 26) font((size -= 2))
     let x = isUr ? 718 : 50
-    return items.map((i, n) => { font(size); const wd = Math.max(i.min ?? 0, g.measureText(i.str).width), left = isUr ? x - wd : x; if (i.str) write(i.str, left + wd / 2, y + (s.neat ? 0 : Math.sin(n * 5 + y) * 5), size, i.color ?? INK, { tilt: i.tilt ?? Math.sin(n * 7.3 + y) * 0.035 }); R[i.id] = [left - 8, y - 55, wd + 16, 110]; x += (isUr ? -1 : 1) * (wd + 22); return { left, wd, size } })
+    return items.map((i, n) => { font(size); const wd = Math.max(i.min ?? 0, g.measureText(i.str).width), left = isUr ? x - wd : x; if (i.str) write(i.str, left + wd / 2, y + (s.neat ? 0 : Math.sin(n * 5 + y) * 5), size, i.color ?? INK, { tilt: i.tilt ?? Math.sin(n * 7.3 + y) * 0.035 }); R[i.id] = [left - 8, y - 55, wd + 16, 110]; x += (isUr ? -1 : 1) * (wd + gap); return { left, wd, size } })
   }
 
   g.setTransform(1, 0, 0, 1, 0, 0); box(0, 0, BW, BH, 0, '#fffdf6'); box(0, 0, BW, 108, 0, '#c9f1ea')
@@ -66,7 +66,7 @@ export function draw(g: CanvasRenderingContext2D, w: Work, s: Page): Rects {
   if (w.kind === 'line') {
     const x0 = 90, u = 62; line([[x0, 196], [x0 + 7 * u, 196]], INK, 10); line([[x0, 180], [x0, 214]], INK, 6); line([[x0 + 7 * u, 180], [x0 + 7 * u, 214]], INK, 6)
     box(x0 - 30, 222, 10 * u + 60, 112, 14, '#ffd75e'); for (let i = 0; i <= 50; i++) line([[x0 + (i * u) / 5, 224], [x0 + (i * u) / 5, i % 5 ? 244 : 262]], '#7a4f9e', i % 5 ? 2 : 4); for (let i = 0; i <= 10; i++) write(String(i), x0 + i * u, 297, 34, '#3a2266', { ltr: true, tilt: 0 })
-    const [lab, , unit] = row([{ id: 'label', str: t('label'), tilt: -0.17 }, { id: 'num', str: t('num'), min: 70 }, { id: 'unit', str: '', min: 130 }], 435, 64); void lab
+    const [lab, , unit] = row([{ id: 'label', str: t('label'), tilt: -0.17 }, { id: 'num', str: t('num'), min: 106 }, { id: 'unit', str: '', min: 130 }], 435, 64, 40); void lab
     line([[unit.left + 8, 468], [unit.left + unit.wd - 8, 468]], '#a9bfe0', 4, [12, 10]); reveal(unit.left, 380, unit.wd, 110, () => write(t('unit'), unit.left + unit.wd / 2, 435, 64, who(), { tilt: 0 }))
     R.zero = [40, 150, 130, 180]; R.unit = [unit.left - 10, 380, unit.wd + 20, 110]
   }
@@ -91,9 +91,9 @@ export function draw(g: CanvasRenderingContext2D, w: Work, s: Page): Rects {
   }
   if (w.kind === 'reason') {
     const at = { align: (isUr ? 'right' : 'left') as CanvasTextAlign }, x = isUr ? 718 : 50
-    const q = write(t('q'), x, 162, 48, '#5b4a8a', { ...at, max: 668, tilt: 0 }); const a = write(t('a'), x, 270, 62, INK, { ...at, tilt: 0.02 })
-    R.q = [(isUr ? x - q : x) - 10, 112, q + 20, 100]; R.a = [(isUr ? x - a : x) - 10, 220, a + 20, 100]; R.why = [40, 330, 688, 100]
-    line([[60, 408], [708, 408]], '#a9bfe0', 4, [12, 10]); reveal(40, 340, 688, 82, () => write(t('why'), x, 378, 50, who(), { ...at, max: 668, tilt: 0 }))
+    const q = write(t('q'), x, 158, 48, '#5b4a8a', { ...at, max: 668, tilt: 0 }); const a = write(t('a'), x, 272, 62, INK, { ...at, tilt: 0.02 })
+    R.q = [(isUr ? x - q : x) - 10, 110, q + 20, 96]; R.a = [(isUr ? x - a : x) - 10, 222, a + 20, 100]; R.why = [40, 336, 688, 98]
+    line([[60, 408], [708, 408]], '#a9bfe0', 4, [12, 10]); reveal(40, 340, 688, 82, () => write(t('why'), x, 384, 50, who(), { ...at, max: 668, tilt: 0 }))
     line([[322, 450], [338, 542], [432, 542], [448, 450]], INK, 6); line([[330, 478], [362, 470], [398, 480], [440, 472]], '#4db4ff', 5); oval(386, 518, 30, 20, INK); R.art = [306, 444, 160, 104]
   }
   // what the teacher's words put on the page

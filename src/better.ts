@@ -147,14 +147,14 @@ export class Better extends Room {
     const cy = mode === 'below' ? H / 2 + 1.5 : H / 2 + (low ? 0.3 : 0.45); this.easel.position.set(0, cy, -0.4); const o = this.home
     if (mode === 'below') { o.p.set(1.25, 0, 0.5); o.r.set(-1.25, 0, 0.5); o.ps = o.rs = 0.68; this.books.visible = false }
     else if (mode === 'beside') { o.p.set(3.2, 0, 0.3); o.r.set(-3.2, 0, 0.3); o.ps = o.rs = 0.72; this.books.visible = false }
-    else { const x = low ? -2.85 : -3.05; o.p.set(x + 0.05, 0, 0.7); o.r.set(x, 0.95, -0.3); o.ps = low ? 0.5 : 0.58; o.rs = low ? 0.45 : 0.5; this.books.visible = true; this.books.position.set(x, 0, -0.3) }
-    const edge = mode === 'beside' ? [-3.95, 3.95] : mode === 'column' ? [low ? -3.45 : -3.9, 2.35] : [-2.4, 2.4], floor = mode === 'below' ? 0 : 0.05
+    else { const x = low ? -2.72 : -3.05; o.p.set(x + 0.05, 0, 0.7); o.r.set(x, 0.95, -0.3); o.ps = low ? 0.44 : 0.58; o.rs = low ? 0.4 : 0.5; this.books.visible = true; this.books.position.set(x, 0, -0.3) }
+    const edge = mode === 'beside' ? [-3.95, 3.95] : mode === 'column' ? [low ? -3.1 : -3.9, 2.3] : [-2.4, 2.4], floor = mode === 'below' ? 0 : 0.05
     this.fit([[edge[0], floor, 0.7], [edge[1], floor, 0.7], [edge[0], 1.4, 0.7], [-W / 2 - 0.15, cy + H / 2 + 0.15, -0.4], [W / 2 + 0.15, cy + H / 2 + 0.15, -0.4], [-W / 2, cy - H / 2, -0.4], [W / 2, cy - H / 2, -0.4]], box, V(0, cy + 0.5, 15), w, h)
   }
   private at(x: number, y: number): [number, number] { return this.px((x / BW - 0.5) * W, this.easel.position.y + (0.5 - y / BH) * H, this.easel.position.z) }
   /** buttons follow their part of the page, never smaller than a fingertip */
   private place() {
-    const layer = document.getElementById('better-hits'); if (!layer) return; const Z = ui.zoom(), min = 46 * Z
+    const layer = document.getElementById('better-hits'); if (!layer) return; const Z = ui.zoom(), min = 44 * Z
     for (const b of layer.children as HTMLCollectionOf<HTMLElement>) { const r = this.rects[b.dataset.p!]; if (!r) continue; const a = this.at(r[0], r[1]), c = this.at(r[0] + r[2], r[1] + r[3]), w = Math.max(min, c[0] - a[0]), h = Math.max(min, c[1] - a[1]); b.style.left = (a[0] + c[0] - w) / 2 / Z + 'px'; b.style.top = (a[1] + c[1] - h) / 2 / Z + 'px'; b.style.width = w / Z + 'px'; b.style.height = h / Z + 'px' }
   }
   update(dt: number) {
