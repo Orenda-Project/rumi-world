@@ -11,4 +11,6 @@ export const ROOMS: Record<string, () => Promise<RoomClass>> = {
   shape: () => import('./shape.ts').then((m) => m.Shape),
   three: () => import('./three.ts').then((m) => m.Three),
   forty: () => import('./forty.ts').then((m) => m.Forty),
+  calm: () => import('./calm.ts').then((m) => m.Calm),
+  better: () => import('./better.ts').then((m) => m.Better),
 }
