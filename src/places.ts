@@ -14,4 +14,18 @@ export const PLACES: Place[] = [
   { id: 'shape', name: 'Shape of an Idea', line: 'Become the model that opens the path.', form: 'cube', color: '#8fd0ff', area: 'Wild Side', th: 52, az: 268 },
   { id: 'glide', name: 'Read to Glide', line: 'Read aloud and fly.', form: 'wings', color: '#7fe0c0', area: 'Wild Side', th: 84, az: 282 },
 ]
-export const ROADS: [string, string][] = [['', 'quiet'], ['quiet', 'three'], ['quiet', 'calm'], ['', 'mistake'], ['mistake', 'better'], ['mistake', 'forty'], ['', 'level'], ['level', 'teach'], ['level', 'exact'], ['', 'shape'], ['shape', 'glide']]
+/** other spots worth a walk. Each has flat ground, a gate to travel through, or both */
+export interface Mark { id: string; name: string; th: number; az: number; gate?: boolean }
+export const MARKS: Mark[] = [
+  { id: 'home', name: 'Landing Ring', th: 10, az: 322, gate: true },
+  { id: 'harbour', name: 'Harbour', th: 92, az: 222, gate: true },
+  { id: 'oasis', name: 'Oasis', th: 117, az: 104, gate: true },
+  { id: 'temple', name: 'Crystal Cave', th: 139, az: 124 },
+  { id: 'jungle', name: 'Jungle Camp', th: 113, az: 166, gate: true },
+  { id: 'igloo', name: 'Snow Village', th: 112, az: 352, gate: true },
+  { id: 'skyport', name: 'Sky Port', th: 101, az: 292, gate: true },
+  { id: 'grove', name: 'Mushroom Grove', th: 92, az: 34, gate: true },
+  { id: 'nest', name: 'Dragon Rest', th: 149, az: 16, gate: true },
+]
+export const ROADS: [string, string][] = [['', 'quiet'], ['quiet', 'three'], ['quiet', 'calm'], ['', 'mistake'], ['mistake', 'better'], ['mistake', 'forty'], ['', 'level'], ['level', 'teach'], ['level', 'exact'], ['', 'shape'], ['shape', 'glide'],
+  ['exact', 'harbour'], ['forty', 'oasis'], ['oasis', 'temple'], ['teach', 'jungle'], ['three', 'grove'], ['grove', 'igloo'], ['igloo', 'nest'], ['glide', 'skyport']]

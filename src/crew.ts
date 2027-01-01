@@ -1,6 +1,7 @@
 // Other players: one socket, one Rumi each. Off until the player asks for it.
 import * as THREE from 'three'
 import { sound } from './audio.ts'
+import { R } from './ground.ts'
 import { stand, type Planet } from './planet.ts'
 import type { FormName } from './sdf.ts'
 import { Slime } from './slime.ts'
@@ -39,8 +40,8 @@ export class Crew extends THREE.Group {
   step(dt: number, me: THREE.Vector3, seen: boolean) {
     let hello = false; const k = 1 - Math.exp(-dt * 7), v = new THREE.Vector3()
     for (const m of this.mates.values()) {
-      const speed = m.n.distanceTo(m.to) * 20; m.n.lerp(m.to, speed > 12 ? 1 : k).normalize(); m.fwd.lerp(v.fromArray(m.s, 3), k).addScaledVector(m.n, -m.fwd.dot(m.n)).normalize(); m.y += (m.s[6] - m.y) * k
-      const d = m.n.distanceTo(me) * 20, show = seen && m.s[8] < 0 && d < 24; m.slime.visible = m.tag.visible = show; if (!show) { m.met = false; continue }
+      const speed = m.n.distanceTo(m.to) * R; m.n.lerp(m.to, speed > 12 ? 1 : k).normalize(); m.fwd.lerp(v.fromArray(m.s, 3), k).addScaledVector(m.n, -m.fwd.dot(m.n)).normalize(); m.y += (m.s[6] - m.y) * k
+      const d = m.n.distanceTo(me) * R, show = seen && m.s[8] < 0 && d < 24; m.slime.visible = m.tag.visible = show; if (!show) { m.met = false; continue }
       const go = Math.min(1, speed * 0.9); m.ph += dt * 10 * go; const hop = m.y > 0.05 ? m.y : Math.abs(Math.sin(m.ph)) * 0.3 * go
       const g = this.planet.ground(m.n); m.slime.position.copy(m.n).multiplyScalar(g + hop); stand(m.n, m.fwd, this.qz); m.slime.quaternion.slerp(this.qz, k); m.slime.leanTo.set(0, -0.3 * go); m.tag.position.copy(m.n).multiplyScalar(g + hop + 1.42)
       if (d < 1.7 && !m.met) { m.met = true; m.joy = 1.6; m.slime.kick(6); hello = true } else if (d > 3) m.met = false

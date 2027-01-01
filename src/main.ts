@@ -8,9 +8,10 @@ import type { Classroom } from './classroom.ts'
 import { Crew, FORM_IDS, SERVER } from './crew.ts'
 import { makeEnv } from './env.ts'
 import { Goo } from './goo.ts'
-import { R, SITES } from './ground.ts'
+import { R, SITES, dirOf, landAt, siteOf } from './ground.ts'
+import { Sky, type Season, type Weather } from './sky.ts'
 import { EARN } from './rounds.ts'
-import { PLACES, ROADS, type Place } from './places.ts'
+import { MARKS, PLACES, ROADS, type Place } from './places.ts'
 import { Planet, stand, type Spot } from './planet.ts'
 import { Left, type Room } from './room.ts'
 import { ROOMS } from './rooms.ts'
@@ -36,7 +37,7 @@ renderer.debug.checkShaderErrors = import.meta.env.DEV; renderer.toneMapping = T
 const maxDpr = Math.min(devicePixelRatio, hi ? 2 : 1.75); let dpr = Math.min(maxDpr, 1.5)
 makeThumbs([...PLACES.map((p) => [p.form, p.color] as [FormName, string]), ['question', '#7fe0c0'], ['ear', '#9fe070'], ['star', '#ffd36b'], ['megaphone', '#ffb39a'], ['magnifier', '#8fd0ff']])
 const env = makeEnv(renderer), scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = 0.7; scene.fog = new THREE.Fog('#d5ecec', 400, 900)
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 600), planet = new Planet(hi); scene.add(planet)
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 900), planet = new Planet(hi), sky = new Sky(hi); sky.u.space = planet.space; scene.add(planet, sky); sky.fixed = { season: q.get('season') as Season ?? undefined, hour: q.get('hour') ?? undefined, weather: q.get('weather') as Weather ?? undefined }
 const hemi = new THREE.HemisphereLight('#a9d2ff', '#3f8a78', 0.62), sun = new THREE.DirectionalLight('#ffe2b4', 2.9); sun.castShadow = true; sun.shadow.mapSize.setScalar(hi ? 2048 : 1024); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 }); sun.shadow.normalBias = 0.05; sun.shadow.radius = 4; scene.add(hemi, sun, sun.target)
 const composer = hi ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })) : null, pass = new RenderPass(scene, camera)
 if (composer) { composer.addPass(pass); composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.16, 0.6, 1.15)); composer.addPass(new OutputPass()) }
@@ -75,7 +76,7 @@ const shape = (f: FormName | null) => {
   if (f === 'magnifier' && glintCount() < 12) ui.goal(`${glintCount()} of 12 glints found`); else ui.goal(goal())
 }
 // ---- other players
-let inside = -1; const mine = () => [...P.n.toArray(), ...P.fwd.toArray(), Math.max(0, Math.min(20, mode === 'world' ? P.y : 0)), Math.max(0, FORM_IDS.indexOf(asShape ?? 'blob')), inside].map((v) => Math.round(v * 1000) / 1000)
+let inside = -1; const mine = () => [...P.n.toArray(), ...P.fwd.toArray(), Math.max(0, Math.min(60, mode === 'world' ? P.y : 0)), Math.max(0, FORM_IDS.indexOf(asShape ?? 'blob')), inside].map((v) => Math.round(v * 1000) / 1000)
 const people = () => { if (SERVER && mode === 'world') ui.people({ state: crew.state, count: crew.mates.size, join: (code) => crew.join(save.name, Math.max(0, COLORS.findIndex(([c]) => c === save.color)), code, mine()), quit: () => crew.quit() }) }; crew.onChange = people
 const goal = () => { const t = todo(), n = OPEN.reduce((a, p) => a + save.lit[p.id], 0); return t ? `Follow the light to ${t.name}` : `${n} of ${OPEN.length * 4} lanterns lit` }
 function world() {
@@ -131,7 +132,7 @@ function follow(dt: number, snap = false) {
   const k = snap ? 1 : 1 - Math.exp(-dt * 7); cEye.lerp(eye, k); cLook.lerp(look, snap ? 1 : 1 - Math.exp(-dt * 11)); up.lerp(P.n, k).normalize()
 }
 const cEye = new THREE.Vector3(), cLook = new THREE.Vector3(), sEye = new THREE.Vector3(), sUp = new THREE.Vector3(0, 1, 0), FOVS = () => (W.w / W.h < 0.8 ? 56 : 46)
-function space(out: THREE.Vector3) { const t = time.value * 0.05 + 0.35, d = W.w / W.h < 0.8 ? 92 : 76; return out.set(Math.sin(t) * 0.72, 0.62, Math.cos(t) * 0.72).normalize().multiplyScalar(d) }
+function space(out: THREE.Vector3) { const t = time.value * 0.05 + 0.35, d = W.w / W.h < 0.8 ? 166 : 137; return out.set(Math.sin(t) * 0.72, 0.62, Math.cos(t) * 0.72).normalize().multiplyScalar(d) }
 function findNear() {
   let b: Spot | null = null, bd = 5.4; for (const s of planet.spots) { const d = Math.min(s.n.distanceTo(P.n), s.door.distanceTo(P.n) + 0.05) * R; if (d < bd) { bd = d; b = s } } if (b !== near) { near = b; ui.card(b?.place ?? null, () => b && enter(b.place)); if (b) sound.tap(); const keys = document.getElementById('keys'); if (keys) keys.style.display = b ? 'none' : '' }
 }
@@ -144,6 +145,7 @@ function route(p: Place): THREE.Vector3 {
 }
 
 // ---- loop
+const EVE = new THREE.Color('#ff9a5c'), MOON = new THREE.Color('#9fc2ff'), MOONSKY = new THREE.Color('#4a78d8'), MOONLAND = new THREE.Color('#1c3f66'), landN = new THREE.Vector3(); let land = landAt(P.n)
 let last = performance.now(), span = 0, good = 0, frames = 0
 function frame(now: number) {
   requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 0.1); time.value += dt; frames++; crew.send(raw, mine)
@@ -152,14 +154,16 @@ function frame(now: number) {
   if (span > 1.5) { const fps = frames / span; span = frames = 0; if (fps < 40 && dpr > 0.6) { dpr = Math.max(0.6, dpr * (fps < 24 ? 0.75 : 0.87)); good = 0; resize() } else if (fps < 56) good = 0; else if (++good > 8 && dpr < maxDpr) { dpr = Math.min(maxDpr, dpr * 1.12); good = 0; resize() } }
   if (mode === 'class' && room) { for (let r = Math.min(raw, 1.5); r > 0 && room; r -= 0.2) room.update(Math.min(r, 0.2)); /* waiting time must be real time, even on a slow phone */ if (room) draw(room.scene, room.camera); return }
   const fog = scene.fog as THREE.Fog
-  if (mode === 'title') { space(cEye); cLook.set(0, 0, 0); up.set(0, 1, 0); camera.fov = 40; me.visible = false; const wide = W.w / W.h > 0.9; camera.setViewOffset(W.w, W.h, wide ? -W.w * 0.21 : 0, wide ? 0 : W.h * 0.17, W.w, W.h); planet.skyU.space.value = 1; fog.near = 400; fog.far = 900 }
+  if (mode === 'title') { space(cEye); cLook.set(0, 0, 0); up.set(0, 1, 0); camera.fov = 40; me.visible = false; const wide = W.w / W.h > 0.9; camera.setViewOffset(W.w, W.h, wide ? -W.w * 0.21 : 0, wide ? 0 : W.h * 0.17, W.w, W.h); planet.space.value = 1; fog.near = 400; fog.far = 900 }
   else {
     me.visible = true; if (mode === 'world' || P.y < 99) walk(dt)
-    if (mode === 'land') { landT = Math.min(1, landT + Math.min(raw, 0.3) / 3); const e = landT < 0.5 ? 4 * landT ** 3 : 1 - (-2 * landT + 2) ** 3 / 2; follow(dt, true); v1.copy(cEye); cEye.lerpVectors(sEye, v1, e); cLook.multiplyScalar(e); up.lerpVectors(sUp, P.n, e).normalize(); camera.fov = THREE.MathUtils.lerp(40, FOVS(), e); const wide = W.w / W.h > 0.9, k = 1 - e; camera.setViewOffset(W.w, W.h, wide ? -W.w * 0.21 * k : 0, wide ? 0 : W.h * 0.17 * k, W.w, W.h); planet.skyU.space.value = 1 - THREE.MathUtils.smoothstep(e, 0.35, 0.95); fog.near = THREE.MathUtils.lerp(400, 19, e ** 0.2); fog.far = THREE.MathUtils.lerp(900, 58, e ** 0.2); if (landT === 1) { camera.clearViewOffset(); world() } }
+    if (mode === 'land') { landT = Math.min(1, landT + Math.min(raw, 0.3) / 3); const e = landT < 0.5 ? 4 * landT ** 3 : 1 - (-2 * landT + 2) ** 3 / 2; follow(dt, true); v1.copy(cEye); cEye.lerpVectors(sEye, v1, e); cLook.multiplyScalar(e); up.lerpVectors(sUp, P.n, e).normalize(); camera.fov = THREE.MathUtils.lerp(40, FOVS(), e); const wide = W.w / W.h > 0.9, k = 1 - e; camera.setViewOffset(W.w, W.h, wide ? -W.w * 0.21 * k : 0, wide ? 0 : W.h * 0.17 * k, W.w, W.h); planet.space.value = 1 - THREE.MathUtils.smoothstep(e, 0.35, 0.95); fog.near = THREE.MathUtils.lerp(400, 24, e ** 0.2); fog.far = THREE.MathUtils.lerp(900, 86, e ** 0.2); if (landT === 1) { camera.clearViewOffset(); world() } }
     else { follow(dt); camera.fov = THREE.MathUtils.damp(camera.fov, FOVS() + P.sp * 0.7, 4, dt); findNear(); if (used.move && used.jump) ui.keys(null) }
   }
   camera.position.copy(cEye); camera.up.copy(up); camera.lookAt(cLook); camera.updateProjectionMatrix()
-  const c = mode === 'title' ? v1.copy(cEye).normalize() : P.n; v2.copy(SUN).addScaledVector(c, -SUN.dot(c)).normalize().multiplyScalar(0.95).add(c).normalize(); sun.target.position.copy(c).multiplyScalar(R); sun.position.copy(sun.target.position).addScaledVector(v2, 30); hemi.position.copy(c); sun.castShadow = mode !== 'title'; planet.skyU.up.value.copy(c); planet.skyU.sun.value.copy(v2).addScaledVector(c, -0.5).normalize()
+  const c = mode === 'title' ? v1.copy(cEye).normalize() : P.n, out = mode !== 'title'; sky.u.up.value.copy(c); if (landN.distanceToSquared(P.n) > 1e-4) { landN.copy(P.n); land = landAt(P.n) } sky.tick(dt, c, me.position, land, out)
+  const night = sky.now.night, dusk = sky.now.dusk, grey = sky.grey; if (out) { scene.fog!.color.copy(sky.fog); v2.copy(sky.sunDir) } else v2.copy(SUN).addScaledVector(c, -SUN.dot(c)).normalize().multiplyScalar(0.95).add(c).normalize()
+  sun.target.position.copy(c).multiplyScalar(R); sun.position.copy(sun.target.position).addScaledVector(v2, 30); hemi.position.copy(c); sun.castShadow = out; const k = out ? 1 : 0; sun.intensity = THREE.MathUtils.lerp(2.9 - dusk * 0.5, 1.15, night * k) * (1 - grey * 0.45 * k) + sky.flash * 1.5; sun.color.set('#ffe2b4').lerp(EVE, dusk * 0.7 * k).lerp(MOON, night * (1 - dusk * 0.5) * k); hemi.intensity = THREE.MathUtils.lerp(0.62, 0.5, night * k) + grey * 0.12 * k; hemi.color.set('#a9d2ff').lerp(MOONSKY, night * k); hemi.groundColor.set('#3f8a78').lerp(MOONLAND, night * k); scene.environmentIntensity = THREE.MathUtils.lerp(0.7, 0.34, night * k)
   wave.t += dt; wave.m.visible = wave.t < 1.1; if (wave.m.visible) { const k = wave.t / 1.1; wave.m.position.copy(wave.n).multiplyScalar(planet.ground(wave.n) + 0.5); wave.m.quaternion.setFromUnitVectors(v3.set(0, 0, 1), wave.n); wave.m.scale.setScalar(0.6 + k * 6); wave.m.material.opacity = (1 - k) * 0.8 }
   const to = mode === 'world' ? todo() : undefined; spark.visible = !!to && near?.place.id !== to.id; if (to && spark.visible) { const d = route(to), a = Math.acos(Math.min(1, P.n.dot(d))), s = a < 0.001 ? 1 : Math.min(1, (3.1 + Math.sin(time.value * 1.7) * 0.5) / (a * R)); v3.copy(P.n).lerp(d, s).normalize(); spark.position.lerp(v3.multiplyScalar(planet.ground(v3) + 0.95 + Math.sin(time.value * 3) * 0.14), Math.min(1, dt * 5)) }
   if (crew.step(dt, P.n, mode !== 'title') && mode === 'world') { me.kick(6); sound.good(); buzz(12) }
@@ -167,9 +171,10 @@ function frame(now: number) {
 }
 function draw(s: THREE.Scene, c: THREE.PerspectiveCamera) { if (composer) { pass.scene = s; pass.camera = c; composer.render() } else renderer.render(s, c) }
 
+const at = q.get('at')?.match(/^(\d+),(\d+)$/), mark = MARKS.find((m) => m.id === q.get('at')); if (at) P.n.copy(dirOf(+at[1], +at[2])); else if (mark) P.n.copy(siteOf(mark.id)); if (at || mark) { P.head.set(0, 1, 0).addScaledVector(P.n, -P.n.y).negate().normalize(); if (q.get('face')) P.head.applyAxisAngle(P.n, (+q.get('face')! * Math.PI) / 180); P.fwd.copy(P.head) } // ?at=122,110 or ?at=harbour
 const start = planet.spots.find((x) => x.place.id === (q.get('play') ?? q.get('at'))); if (start) { P.n.copy(start.door); P.head.copy(start.n).sub(P.n).normalize(); P.fwd.copy(P.head) } // ?at=mistake lands beside that building, ?play=mistake opens the game itself
-resize(); planet.hide(save.glints); OPEN.forEach((p) => planet.setLanterns(p.id, save.lit[p.id])); ui.snd(); requestAnimationFrame(frame)
-ui.title(save.name, save.color, !!SERVER, (c) => { save.color = c; me.setColor(c) }).then((name) => { save.name = name; keep(); if (start?.place.open && q.get('play')) { P.y = 0; P.air = false; camera.clearViewOffset(); planet.skyU.space.value = 0; Object.assign(scene.fog!, { near: 19, far: 58 }); follow(1, true); world(); enter(start.place); return } space(sEye); mode = 'land'; landT = 0; P.y = 15; P.vy = 0; P.air = true; spark.position.copy(P.n).multiplyScalar(R + 2); sound.morph() })
+resize(); planet.hide(save.glints); OPEN.forEach((p) => planet.setLanterns(p.id, save.lit[p.id])); ui.snd(); requestAnimationFrame((t) => { frame(t); setTimeout(() => ui.iris(false), 60) })
+ui.title(save.name, save.color, !!SERVER, (c) => { save.color = c; me.setColor(c) }).then((name) => { save.name = name; keep(); if (start?.place.open && q.get('play')) { P.y = 0; P.air = false; camera.clearViewOffset(); planet.space.value = 0; Object.assign(scene.fog!, { near: 24, far: 86 }); follow(1, true); world(); enter(start.place); return } space(sEye); mode = 'land'; landT = 0; P.y = 15; P.vy = 0; P.air = true; spark.position.copy(P.n).multiplyScalar(R + 2); sound.morph() })
 if (import.meta.env.DEV) Object.assign(window, { dev: { scene, planet } })
 // read-only peek for automated play tests
 Object.assign(window, { rumiWorld: () => ({ mode, dpr, hi, n: P.n.toArray(), near: near?.place.id ?? null, place: room?.constructor.name, phase: room?.phase, ...(room && inside === 0 ? { up: (room as Classroom).up, waited: (room as Classroom).waited, hands: (room as Classroom).pupils.map((p) => room!.px(p.home.x, p.home.y + 0.75, p.home.z)) } : {}), calls: renderer.info.render.calls, programs: renderer.info.programs?.length, tris: renderer.info.render.triangles, heading: P.head.toArray(), fwd: P.fwd.toArray(), mates: [...crew.mates.values()].map((m) => ({ n: m.n.toArray(), s: m.s, on: m.slime.visible })), spark: (todo() ? route(todo()!) : P.n).toArray(), lit: save.lit, glints: glintCount() }) })
