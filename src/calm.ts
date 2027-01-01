@@ -10,6 +10,8 @@ import { Slime, time } from './slime.ts'
 import { el, esc, gone, ui } from './ui.ts'
 
 const PUPIL: Record<string, string> = { Bobo: '#ffb39a', Tara: '#b9a6ff', Pip: '#7fe0c0', Nim: '#ffd36b', Gul: '#8fd0ff', Kiki: '#9fe070', Moti: '#ff9d5c', Sana: '#6fd8e0' }
+/** for a pupil who would look just like the player's Rumi */
+const TWIN = '#8c9cff'
 const CLOUD: Record<Mood, string> = { angry: '#ff4f63', quiet: '#8794d8', tired: '#b79ae6', scared: '#6b5fd0', worried: '#48aecb' }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const heart = (r: number, d = 0.08) => { const s = new THREE.Shape(); s.moveTo(0, -r); s.bezierCurveTo(-r * 1.5, -r * 0.1, -r, r, 0, r * 0.4); s.bezierCurveTo(r, r, r * 1.5, -r * 0.1, 0, -r); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: r * 0.12, bevelThickness: r * 0.12, bevelSegments: 2, curveSegments: 10 }) }
@@ -31,8 +33,9 @@ function prop(p: Prop) {
 export class Calm extends Room {
   pupil!: Slime; private mat: THREE.Material; private cloud: THREE.Mesh; private core: THREE.Mesh; private bubble = new THREE.Group(); private thing: THREE.Mesh; private unknown: THREE.Mesh; private ring: THREE.Mesh; private halo: THREE.Mesh; private mobile: THREE.Mesh; private air = air(); private holding = false; private done: (() => void) | null = null
   private shake = 0; private fear = 1; private inner = 0; private shown = 0; private walk = 1; private lean = 0; private talker = false; private size = { w: 1, h: 1 }; private v!: Visit; private label = ''
+  private mine: string
   constructor(env: THREE.Texture, color: string, hi: boolean) {
-    super(); ui.form = 'heart'; const s = this.scene; s.environment = env; s.environmentIntensity = 0.45; s.background = new THREE.Color('#4b2260'); this.lights(hi, '#ffd9ea', '#8a4c9c', '#fff0dc')
+    super(); this.mine = color; ui.form = 'heart'; const s = this.scene; s.environment = env; s.environmentIntensity = 0.45; s.background = new THREE.Color('#4b2260'); this.lights(hi, '#ffd9ea', '#8a4c9c', '#fff0dc')
     const k = new Kit(), m = paint({ grain: 0.04, rim: 0.14 }); this.mat = m
     k.add(new THREE.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), '#d96f9c', [0, 0, 0]); k.add(new THREE.PlaneGeometry(60, 22), '#b0528f', [0, 11, -3.8], [0, 0, 0], 1, '#57286e'); k.add(rbox(60, 0.26, 0.16, 0.05), '#ffe3ee', [0, 0.13, -3.72])
     for (let i = 0; i < 31; i++) k.add(rbox(0.16, 1.15, 0.05, 0.02), '#c7649c', [(i - 15) * 0.62, 0.84, -3.75]); k.add(rbox(60, 0.1, 0.12, 0.03), '#ffd3e4', [0, 1.46, -3.72])
@@ -131,7 +134,7 @@ export class Calm extends Room {
     try {
       for (let q = 0; q < 4; q++) {
         const v = (this.v = list[q]), hint = q < 3; ui.dots(q, lit, T(ROOM.visits))
-        this.pupil.setColor(PUPIL[v.who]); this.pupil.faceName = v.mood === 'angry' ? 'flat' : v.mood === 'tired' ? 'sleepy' : v.mood === 'quiet' ? 'sad' : 'unsure'; this.rumi.faceName = 'happy'; this.fear = 1; this.inner = 0; this.shown = 0; this.walk = 0; this.lean = 0
+        this.pupil.setColor(PUPIL[v.who] === this.mine ? TWIN : PUPIL[v.who]); this.pupil.faceName = v.mood === 'angry' ? 'flat' : v.mood === 'tired' ? 'sleepy' : v.mood === 'quiet' ? 'sad' : 'unsure'; this.rumi.faceName = 'happy'; this.fear = 1; this.inner = 0; this.shown = 0; this.walk = 0; this.lean = 0
         this.thing.geometry.dispose(); this.thing.geometry = prop(v.prop); (this.cloud.material as THREE.MeshStandardMaterial).color.set(CLOUD[v.mood]); (this.cloud.material as THREE.MeshStandardMaterial).emissive.set(CLOUD[v.mood]); sound.morph(); this.question(ROOM.come, { who: v.who }); await this.beat(1)
         if (q === 0) await this.note(ROOM.first); else if (q === 3) await this.note(ROOM.last)
         await this.look(); if (q === 0) await this.note(ROOM.facts)
@@ -162,7 +165,7 @@ export class Calm extends Room {
   private frame() {
     const { w, h } = this.size, Z = ui.zoom(), side = w / h > 1.2, low = h < 560, p = document.getElementById('calm-panel'), tall = p ? p.offsetHeight * Z : 120 * Z, wide = p ? p.offsetWidth * Z : Math.min(400 * Z, w * 0.46)
     const pts = [[-2.15, 0, 0.5], [2.15, 0, 0.5], [-1.05, 3.6, -1.4], [0.9, 3.6, -1.4], [-2, 1.6, 0], [2, 1.6, 0]]
-    this.fit(pts, { l: 8, r: side ? w - wide - 24 : w - 8, t: (low ? 74 : 138) * Z, b: side ? h - (low ? 30 : 60) * Z : h - tall - 24 * Z }, V(0, 3.6, 13), w, h)
+    this.fit(pts, { l: 8, r: side ? w - wide - 24 : w - 8, t: (low ? 74 : 138) * Z, b: side ? h - (low ? 30 : 60) * Z : h - tall - (document.getElementById('calm-clues') ? 52 : 24) * Z }, V(0, 3.6, 13), w, h)
   }
   update(dt: number) {
     this.run(dt); const t = time.value; this.aim(dt, t)

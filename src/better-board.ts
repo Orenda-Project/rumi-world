@@ -30,7 +30,8 @@ export function draw(g: CanvasRenderingContext2D, w: Work, s: Page): Rects {
   g.setTransform(1, 0, 0, 1, 0, 0); box(0, 0, BW, BH, 0, '#fffdf6'); box(0, 0, BW, 108, 0, '#c9f1ea')
   for (let y = 172; y < BH; y += 62) line([[26, y], [742, y]], '#e3edf8', 3)
   // the goal, on one or two lines
-  { const words = T(w.goal).split(' '), lines = ['']; font(38); for (const word of words) { const l = lines[lines.length - 1], next = l ? `${l} ${word}` : word; if (g.measureText(next).width > 710 && l) lines.push(word); else lines[lines.length - 1] = next } lines.forEach((l, i) => write(l, 384, 56 + (i - (lines.length - 1) / 2) * 44, 38, '#0b4f4a', { tilt: 0, max: 730 })) }
+  { const words = T(w.goal).split(' '), lines = ['']; font(38); for (const word of words) { const l = lines[lines.length - 1], next = l ? `${l} ${word}` : word; if (g.measureText(next).width > 710 && l) lines.push(word); else lines[lines.length - 1] = next } const two = lines.length > 1 // smaller, so the second line stays inside the goal band
+    lines.forEach((l, i) => write(l, 384, two ? 34 + i * 40 : 56, two ? 34 : 38, '#0b4f4a', { tilt: 0, max: 730 })) }
 
   if (w.kind === 'sentence') {
     const [, , end] = row([{ id: 'first', str: t('first') }, { id: 'rest', str: t('rest') }, { id: 'end', str: '', min: 96 }], 215, 62)

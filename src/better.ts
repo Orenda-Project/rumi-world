@@ -11,6 +11,8 @@ import { Slime, time } from './slime.ts'
 import { el, esc, gone, ui } from './ui.ts'
 
 const PUPIL: Record<string, string> = { Lulu: '#7fe0c0', Mino: '#8fd0ff', Zip: '#ffd36b', Tara: '#b9a6ff', Nim: '#9fe070', Gul: '#ff9fc0', Kiki: '#6fd8e0', Bobo: '#c9a0ff' }
+/** for a pupil who would look just like the player's Rumi */
+const TWIN = '#8c9cff'
 const W = 4.4, H = (W * BH) / BW
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
@@ -25,8 +27,9 @@ export class Better extends Room {
   pupil!: Slime; private canvas = document.createElement('canvas'); private tex: THREE.CanvasTexture; private state: Page = page(); private rects: Rects = {}; private work!: Work
   private easel = new THREE.Group(); private books: THREE.Mesh; private pen: THREE.Mesh; private red: THREE.MeshBasicMaterial; private blue: THREE.MeshBasicMaterial; private writing: { d: number; res: () => void } | null = null
   private size = { w: 1, h: 1 }; private off = () => {}; private talker = false; private lean = 0; private hop = 0; private home = { p: V(1.3, 0, 0.8), r: V(-1.3, 0, 0.8), ps: 0.7, rs: 0.7 }
+  private mine: string
   constructor(env: THREE.Texture, color: string, hi: boolean) {
-    super(); ui.form = 'pencil'; const s = this.scene; s.environment = env; s.environmentIntensity = 0.42; s.background = new THREE.Color('#c65a6e'); this.lights(hi, '#fff0e4', '#b8527a', '#fff2da')
+    super(); this.mine = color; ui.form = 'pencil'; const s = this.scene; s.environment = env; s.environmentIntensity = 0.42; s.background = new THREE.Color('#c65a6e'); this.lights(hi, '#fff0e4', '#b8527a', '#fff2da')
     const k = new Kit(), m = paint({ grain: 0.04, rim: 0.12 })
     k.add(new THREE.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), '#ee9c7c', [0, 0, 0]); k.add(new THREE.PlaneGeometry(60, 24), '#ffbe9f', [0, 12, -3.4], [0, 0, 0], 1, '#a9466f'); k.add(rbox(60, 0.24, 0.16, 0.05), '#fff3e6', [0, 0.12, -3.32])
     for (let i = 0; i < 40; i++) k.add(new THREE.PlaneGeometry(0.03, 40).rotateX(-Math.PI / 2), '#f6b596', [(i - 20) * 0.9, 0.004, 0])
@@ -77,7 +80,7 @@ export class Better extends Room {
   }
   private choose(opts: Opt[], order: number[], struck: Set<number>): Promise<number> {
     return this.ask(new Promise<number>((res) => {
-      const p = this.panel(2, `<div class="better-list" role="group" aria-label="${esc(T(ROOM.ask3))}">${order.map((i, n) => `<button data-i="${i}" data-k="${opts[i].k}" ${struck.has(i) ? 'disabled' : ''}><i aria-hidden="true">${n + 1}</i><span dir="auto">“${esc(T(opts[i].t))}”</span></button>`).join('')}</div>`)
+      const p = this.panel(2, `<div class="better-list" role="group" aria-label="${esc(T(ROOM.ask3))}">${order.map((i, n) => `<button data-i="${i}" data-k="${opts[i].k}" ${struck.has(i) ? 'disabled' : ''}><i aria-hidden="true">${n + 1}</i><span dir="auto">“${esc(T(opts[i].t).replaceAll('“', '‘').replaceAll('”', '’'))}”</span></button>`).join('')}</div>`)
       const done = (i: number) => { if (struck.has(i)) return; sound.tap(); buzz(10); this.drop(); res(i) }, key = (e: KeyboardEvent) => { const i = order[+e.key - 1]; if (i !== undefined) done(i) }
       addEventListener('keydown', key); this.off = () => removeEventListener('keydown', key)
       p.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) => (b.onclick = () => done(+b.dataset.i!)))
@@ -102,7 +105,7 @@ export class Better extends Room {
     await document.fonts.load(`700 40px 'Baloo Bhaijaan 2 Variable'`, 'Aa آپ').catch(() => {})
     try {
       for (let q = 0; q < 4; q++) {
-        const w = (this.work = list[q]), hint = q < 3; ui.dots(q, lit, T(ROOM.desk)); this.state = page(); this.paintPage(); this.pupil.setColor(PUPIL[w.who]); this.pupil.faceName = 'happy'; this.pupil.wob = 0.006; this.rumi.faceName = 'happy'; this.lean = 0; this.pupil.kick(6); sound.morph(); this.question(ROOM.says); await this.beat(1)
+        const w = (this.work = list[q]), hint = q < 3; ui.dots(q, lit, T(ROOM.desk)); this.state = page(); this.paintPage(); this.pupil.setColor(PUPIL[w.who] === this.mine ? TWIN : PUPIL[w.who]); this.pupil.faceName = 'happy'; this.pupil.wob = 0.006; this.rumi.faceName = 'happy'; this.lean = 0; this.pupil.kick(6); sound.morph(); this.question(ROOM.says); await this.beat(1)
         if (q === 0) await this.note(ROOM.first); else if (q === 3) await this.note(ROOM.last)
         // 1: what already works
         const works: string[] = [], changes: string[] = [], says: Effect[] = []; let struck = new Set<string>()
