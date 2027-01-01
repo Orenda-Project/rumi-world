@@ -34,7 +34,7 @@ The classroom numbers (who raises a hand after how many seconds) are a game mode
 
 ## Playing with others
 
-`server/` is a small Cloudflare Worker that puts people on the same WiFi (same public internet address), or with the same room code, on one planet. It is **not deployed yet**, so the live game has no "play with others" button.
+`server/` is a small Cloudflare Worker that puts people on the same WiFi (same public internet address), or with the same room code, on one planet. It runs at `rumi-world-rooms.oyekamal.workers.dev`; the people button in the game turns it on for that player.
 
 - Others see a Rumi, its name, its colour and where it stands. No chat, no account, nothing stored. Names lose anything that looks like a number or a link.
 - Mobile carriers can put strangers on one address, and two phones on one WiFi can have different addresses. The room code is there for both cases.
@@ -46,4 +46,4 @@ node test/server.mjs ws://127.0.0.1:8791/                       # its tests
 python3 test/crew.py http://localhost:5311/ ws://127.0.0.1:8791/  # two players in two browsers
 ```
 
-To go live: `npx wrangler login`, `npx wrangler deploy` in `server/`, then set the repository variable `VITE_ROOMS` to `wss://<worker address>/` and run the Pages workflow again.
+To update it: `npx wrangler deploy` in `server/`. The game gets its address from the repository variable `VITE_ROOMS`; clear that and run the Pages workflow again to switch playing with others off. The `SALT` secret on the worker keeps network addresses from being guessed out of room names.

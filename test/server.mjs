@@ -1,7 +1,7 @@
 // Talks to a running room server. usage: node test/server.mjs ws://127.0.0.1:8791/
 import assert from 'node:assert/strict'
-const U = process.argv[2], S = [0, 1, 0, 0, 0, 1, 0, 0, -1], wait = (ms) => new Promise((r) => setTimeout(r, ms)), open = []
-const join = (code, hi = { n: 'Sana', c: 1, s: S }, origin = 'http://localhost:1') => new Promise((res) => { const w = new WebSocket(`${U}?code=${code}`, { headers: { origin } }), o = { w, got: [], code: 0 }; open.push(w); w.onopen = () => { if (hi) w.send(JSON.stringify(hi)); setTimeout(() => res(o), 250) }; w.onmessage = (e) => o.got.push(JSON.parse(e.data)); w.onclose = (e) => { o.code = e.code; res(o) }; w.onerror = () => { o.err = true; res(o) } })
+const U = process.argv[2], S = [0, 1, 0, 0, 0, 1, 0, 0, -1], far = U.startsWith('wss:') ? 4 : 1, wait = (ms) => new Promise((r) => setTimeout(r, ms * far)) /* a real server is further away */, open = []
+const join = (code, hi = { n: 'Sana', c: 1, s: S }, origin = 'http://localhost:1') => new Promise((res) => { const w = new WebSocket(`${U}?code=${code}`, { headers: { origin } }), o = { w, got: [], code: 0 }; open.push(w); w.onopen = () => { if (hi) w.send(JSON.stringify(hi)); setTimeout(() => res(o), 250 * far) }; w.onmessage = (e) => o.got.push(JSON.parse(e.data)); w.onclose = (e) => { o.code = e.code; res(o) }; w.onerror = () => { o.err = true; res(o) } })
 const a = await join('AA'); assert.deepEqual(a.got, [{ all: [] }])
 const b = await join('AA', { n: '03001234567', c: 2, s: S }); assert.equal(b.got[0].all[0].n, 'Sana'); assert.equal(a.got[1].in.n, 'Rumi', 'a phone number never reaches anyone'); console.log('ok  join, names cleaned')
 const c = await join('BB'); assert.deepEqual(c.got, [{ all: [] }]); console.log('ok  another code is another room')
