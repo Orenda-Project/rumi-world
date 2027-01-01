@@ -12,6 +12,6 @@ export const PLACES: Place[] = [
   { id: 'teach', name: 'Teach Rumi', line: 'Rumi does exactly what you explained.', form: 'bulb', color: '#7fe0c0', area: 'Camp Field', th: 80, az: 162 },
   { id: 'exact', name: 'Exactly What You Said', line: 'Every word counts. Every word.', form: 'megaphone', color: '#9fe070', area: 'Camp Field', th: 82, az: 200, open: true },
   { id: 'shape', name: 'Shape of an Idea', line: 'Become the model that opens the path.', form: 'cube', color: '#8fd0ff', area: 'Wild Side', th: 52, az: 268, open: true },
-  { id: 'glide', name: 'Read to Glide', line: 'Read aloud and fly.', form: 'wings', color: '#7fe0c0', area: 'Wild Side', th: 84, az: 282 },
+  { id: 'glide', name: 'Read to Glide', line: 'Read aloud and fly.', form: 'wings', color: '#7fe0c0', area: 'Wild Side', th: 84, az: 282, open: true },
 ]
 export const ROADS: [string, string][] = [['', 'quiet'], ['quiet', 'three'], ['quiet', 'calm'], ['', 'mistake'], ['mistake', 'better'], ['mistake', 'forty'], ['', 'level'], ['level', 'teach'], ['level', 'exact'], ['', 'shape'], ['shape', 'glide']]
