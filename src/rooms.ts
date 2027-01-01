@@ -9,4 +9,6 @@ export const ROOMS: Record<string, () => Promise<RoomClass>> = {
   exact: () => import('./workshop.ts').then((m) => m.Workshop),
   glide: () => import('./glide.ts').then((m) => m.Glide),
   shape: () => import('./shape.ts').then((m) => m.Shape),
+  three: () => import('./three.ts').then((m) => m.Three),
+  forty: () => import('./forty.ts').then((m) => m.Forty),
 }

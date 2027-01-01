@@ -4,5 +4,7 @@ import games from './games.ts'
 import glide from './glide.ts'
 import shape from './shape.ts'
 import world from './world.ts'
-export const PARTS: Record<string, Record<string, string>> = { glide, shape, games, folk, world }
+import three from './three.ts'
+import forty from './forty.ts'
+export const PARTS: Record<string, Record<string, string>> = { three, forty, glide, shape, games, folk, world }
 export const UR: Record<string, string> = Object.assign({}, ...Object.values(PARTS))
