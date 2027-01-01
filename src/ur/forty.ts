@@ -35,7 +35,7 @@ export default {
   'Plan one quick check ten minutes before the bell: one question that every pupil answers by showing fingers or a slate.': 'گھنٹی سے دس منٹ پہلے ایک فوری جانچ رکھیں: ایک سوال جس کا جواب ہر بچہ انگلیوں یا سلیٹ سے دکھائے۔',
   'New lessons': 'نئے اسباق',
   'A new topic': 'نیا موضوع', 'Today you start fractions. It is new for the class.': 'آج آپ کسریں شروع کر رہے ہیں۔ کلاس کے لیے یہ نیا ہے۔', 'Start from what they know. Talk short, show one, then let them try.': 'جو وہ جانتے ہیں وہاں سے شروع کریں۔ کم بولیں، ایک مثال دکھائیں، پھر انہیں کرنے دیں۔',
-  'After lunch': 'کھانے کے بعد', 'It is just after lunch and the class is sleepy.': 'ابھی کھانے کا وقفہ ختم ہوا ہے اور کلاس کو نیند آ رہی ہے۔', 'Sleepy pupils cannot listen for long. Make them do something soon.': 'سست بچے دیر تک نہیں سن سکتے۔ انہیں جلد کوئی کام کرائیں۔',
+  'After lunch': 'کھانے کے بعد', 'It is just after lunch and the class is sleepy.': 'ابھی کھانے کا وقفہ ختم ہوا ہے اور کلاس کو نیند آ رہی ہے۔', 'Sleepy pupils cannot listen for long. Make them do something soon.': 'اونگھتے بچے دیر تک نہیں سن سکتے۔ انہیں جلد کوئی کام کرائیں۔',
   'Only five books': 'صرف پانچ کتابیں', 'The exercises are in the book, and you have only five books for twelve pupils.': 'مشقیں کتاب میں ہیں، اور 12 بچوں کے لیے صرف پانچ کتابیں ہیں۔', 'Think about which work needs a book for each pupil.': 'سوچیں کس کام میں ہر بچے کو اپنی کتاب چاہیے۔',
   'Yesterday went badly': 'کل کا سبق اچھا نہیں گیا', 'Yesterday most of them got it wrong.': 'کل زیادہ تر بچوں کے جواب غلط تھے۔',
   'Five books, twelve pupils': 'پانچ کتابیں، بارہ بچے', 'Today’s story is in the reader, and you have only five readers.': 'آج کی کہانی ریڈر میں ہے، اور آپ کے پاس صرف پانچ ریڈر ہیں۔',
